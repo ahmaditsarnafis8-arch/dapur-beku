@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
+import '../../data/services/gopay_merchant_service.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 
@@ -679,80 +680,191 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _openEditQrisSheet(BuildContext context) async {
     final s = widget.controller.settings;
     final qrisCtrl = TextEditingController(text: s.staticQris);
-    final merchantCtrl = TextEditingController(text: s.gopayMerchantId);
-    final accessCtrl = TextEditingController(text: s.gopayAccessToken);
-    final refreshCtrl = TextEditingController(text: s.gopayRefreshToken);
+    final phoneCtrl = TextEditingController(text: s.waPhone);
+    final otpCtrl = TextEditingController();
+
+    String? otpToken;
+    var sendingOtp = false;
+    var verifyingOtp = false;
+    var savingQris = false;
+    String? inlineStatus;
 
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.pageMargin,
-          0,
-          AppSpacing.pageMargin,
-          MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xl,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Atur QRIS Dinamis & GoPay Merchant',
-                style: AppText.headlineMd(),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Tempel string QRIS statis toko agar bot mengirim QRIS pas nominal. Token GoPay Merchant opsional untuk cek mutasi otomatis.',
-                style: AppText.bodyMd(),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextField(
-                controller: qrisCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'String QRIS Statis',
-                  hintText: '00020101021126...',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.pageMargin,
+            0,
+            AppSpacing.pageMargin,
+            MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xl,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Atur QRIS Dinamis & GoPay Merchant',
+                  style: AppText.headlineMd(),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: merchantCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'GoPay Merchant ID (Opsional)',
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Tempel string QRIS statis toko agar bot mengirim QRIS pas nominal. Login OTP GoPay Merchant opsional untuk cek mutasi otomatis.',
+                  style: AppText.bodyMd(),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: accessCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'GoPay Access Token (Opsional)',
+                const SizedBox(height: AppSpacing.lg),
+                TextField(
+                  controller: qrisCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'String QRIS Statis',
+                    hintText: '00020101021126...',
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: refreshCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'GoPay Refresh Token (Opsional)',
+                const SizedBox(height: AppSpacing.sm),
+                FilledButton(
+                  onPressed: savingQris
+                      ? null
+                      : () async {
+                          setSheetState(() => savingQris = true);
+                          final err = await widget.controller.updateSettings({
+                            'static_qris': qrisCtrl.text.trim(),
+                          });
+                          if (!ctx.mounted) return;
+                          setSheetState(() => savingQris = false);
+                          _snack(err ?? 'String QRIS berhasil disimpan.');
+                        },
+                  child: Text(savingQris ? 'Menyimpan...' : 'Simpan QRIS'),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                onPressed: () async {
-                  final err = await widget.controller.updateSettings({
-                    'static_qris': qrisCtrl.text.trim(),
-                    'gopay_merchant_id': merchantCtrl.text.trim(),
-                    'gopay_access_token': accessCtrl.text.trim(),
-                    'gopay_refresh_token': refreshCtrl.text.trim(),
-                  });
-                  if (!ctx.mounted) return;
-                  Navigator.pop(ctx);
-                  _snack(err ?? 'Pengaturan QRIS & GoPay diperbarui.');
-                },
-                child: const Text('Simpan QRIS'),
-              ),
-            ],
+                const SizedBox(height: AppSpacing.lg),
+                const Divider(),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Login OTP GoPay Merchant', style: AppText.titleMd()),
+                    if (s.hasGopayAuto)
+                      const StatusPill(
+                        label: 'Terhubung',
+                        icon: Icons.check_circle_outline,
+                        tone: BadgeTone.success,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: phoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                          labelText: 'No. HP GoPay Merchant',
+                          hintText: '0812-3456-7890',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    FilledButton.tonal(
+                      onPressed: sendingOtp
+                          ? null
+                          : () async {
+                              setSheetState(() {
+                                sendingOtp = true;
+                                inlineStatus = null;
+                              });
+                              try {
+                                final token =
+                                    await GopayMerchantService.requestOtp(
+                                      phoneCtrl.text,
+                                    );
+                                setSheetState(() {
+                                  otpToken = token;
+                                  inlineStatus = 'OTP terkirim! Cek SMS/WA dari GoBiz lalu masukkan kodenya di bawah.';
+                                });
+                              } catch (e) {
+                                setSheetState(() {
+                                  inlineStatus = 'Gagal kirim OTP: $e';
+                                });
+                              } finally {
+                                setSheetState(() => sendingOtp = false);
+                              }
+                            },
+                      child: Text(sendingOtp ? '...' : 'Kirim OTP'),
+                    ),
+                  ],
+                ),
+                if (otpToken != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: otpCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Kode OTP GoBiz',
+                            hintText: 'Masukkan OTP',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      FilledButton(
+                        onPressed: verifyingOtp
+                            ? null
+                            : () async {
+                                setSheetState(() {
+                                  verifyingOtp = true;
+                                  inlineStatus = null;
+                                });
+                                try {
+                                  final session =
+                                      await GopayMerchantService.verifyOtp(
+                                        otp: otpCtrl.text,
+                                        otpToken: otpToken!,
+                                      );
+                                  final err = await widget.controller
+                                      .updateSettings({
+                                        'static_qris': qrisCtrl.text.trim(),
+                                        'gopay_merchant_id': session.merchantId,
+                                        'gopay_access_token':
+                                            session.accessToken,
+                                        'gopay_refresh_token':
+                                            session.refreshToken,
+                                        'gopay_token_expires_at':
+                                            session.expiresAt,
+                                      });
+                                  if (!ctx.mounted) return;
+                                  Navigator.pop(ctx);
+                                  _snack(
+                                    err ?? 'GoPay Merchant terhubung! Cek mutasi otomatis aktif.',
+                                  );
+                                } catch (e) {
+                                  setSheetState(() {
+                                    inlineStatus = 'Verifikasi gagal: $e';
+                                  });
+                                } finally {
+                                  if (ctx.mounted) {
+                                    setSheetState(() => verifyingOtp = false);
+                                  }
+                                }
+                              },
+                        child: Text(verifyingOtp ? '...' : 'Verifikasi'),
+                      ),
+                    ],
+                  ),
+                ],
+                if (inlineStatus != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    inlineStatus!,
+                    style: AppText.labelMd(color: AppColors.primary),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
