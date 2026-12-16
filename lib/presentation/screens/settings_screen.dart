@@ -441,6 +441,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: AppSpacing.md),
+                SurfaceCard(
+                  child: Row(
+                    children: [
+                      const Icon(Icons.qr_code_2, color: AppColors.primary),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'QRIS Dinamis & Mutasi GoPay',
+                              style: AppText.titleMd(),
+                            ),
+                            Text(
+                              s.hasQris
+                                  ? (s.hasGopayAuto
+                                        ? 'QRIS Aktif • Cek Mutasi Otomatis Aktif'
+                                        : 'QRIS Dinamis Aktif (cek manual / bukti foto)')
+                                  : 'Belum diatur — transfer manual tetap aktif',
+                              style: AppText.bodyMd(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => _openEditQrisSheet(context),
+                        child: const Text('Atur QRIS'),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.section),
 
                 // Riwayat Penjualan Bulanan
@@ -639,6 +671,89 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: const Text('Simpan'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openEditQrisSheet(BuildContext context) async {
+    final s = widget.controller.settings;
+    final qrisCtrl = TextEditingController(text: s.staticQris);
+    final merchantCtrl = TextEditingController(text: s.gopayMerchantId);
+    final accessCtrl = TextEditingController(text: s.gopayAccessToken);
+    final refreshCtrl = TextEditingController(text: s.gopayRefreshToken);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.pageMargin,
+          0,
+          AppSpacing.pageMargin,
+          MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xl,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Atur QRIS Dinamis & GoPay Merchant',
+                style: AppText.headlineMd(),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Tempel string QRIS statis toko agar bot mengirim QRIS pas nominal. Token GoPay Merchant opsional untuk cek mutasi otomatis.',
+                style: AppText.bodyMd(),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              TextField(
+                controller: qrisCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'String QRIS Statis',
+                  hintText: '00020101021126...',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: merchantCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'GoPay Merchant ID (Opsional)',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: accessCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'GoPay Access Token (Opsional)',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: refreshCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'GoPay Refresh Token (Opsional)',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton(
+                onPressed: () async {
+                  final err = await widget.controller.updateSettings({
+                    'static_qris': qrisCtrl.text.trim(),
+                    'gopay_merchant_id': merchantCtrl.text.trim(),
+                    'gopay_access_token': accessCtrl.text.trim(),
+                    'gopay_refresh_token': refreshCtrl.text.trim(),
+                  });
+                  if (!ctx.mounted) return;
+                  Navigator.pop(ctx);
+                  _snack(err ?? 'Pengaturan QRIS & GoPay diperbarui.');
+                },
+                child: const Text('Simpan QRIS'),
+              ),
+            ],
+          ),
         ),
       ),
     );

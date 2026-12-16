@@ -14,6 +14,10 @@ class SellerSettings {
     required this.bankName,
     required this.bankAccountNumber,
     required this.bankAccountHolder,
+    required this.staticQris,
+    required this.gopayMerchantId,
+    required this.gopayAccessToken,
+    required this.gopayRefreshToken,
   });
 
   final String id;
@@ -30,9 +34,15 @@ class SellerSettings {
   final String bankName;
   final String bankAccountNumber;
   final String bankAccountHolder;
+  final String staticQris;
+  final String gopayMerchantId;
+  final String gopayAccessToken;
+  final String gopayRefreshToken;
 
   bool get isWaConnected => waStatus == 'connected';
   bool get isWaPairing => waStatus == 'pairing';
+  bool get hasQris => staticQris.isNotEmpty;
+  bool get hasGopayAuto => gopayAccessToken.isNotEmpty;
 
   factory SellerSettings.empty() => const SellerSettings(
     id: 'default_store',
@@ -49,6 +59,10 @@ class SellerSettings {
     bankName: 'BCA',
     bankAccountNumber: '',
     bankAccountHolder: '',
+    staticQris: '',
+    gopayMerchantId: '',
+    gopayAccessToken: '',
+    gopayRefreshToken: '',
   );
 
   factory SellerSettings.fromMap(Map<String, dynamic> map) {
@@ -67,6 +81,10 @@ class SellerSettings {
       bankName: map['bank_name'] as String? ?? '',
       bankAccountNumber: map['bank_account_number'] as String? ?? '',
       bankAccountHolder: map['bank_account_holder'] as String? ?? '',
+      staticQris: map['static_qris'] as String? ?? '',
+      gopayMerchantId: map['gopay_merchant_id'] as String? ?? '',
+      gopayAccessToken: map['gopay_access_token'] as String? ?? '',
+      gopayRefreshToken: map['gopay_refresh_token'] as String? ?? '',
     );
   }
 }
