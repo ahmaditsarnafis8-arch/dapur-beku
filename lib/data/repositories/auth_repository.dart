@@ -32,12 +32,13 @@ class AuthRepository {
       data: {'store_name': storeName.trim()},
     );
 
-    // Pastikan seller_settings.store_name sinkron dengan nama toko baru
+    // Pastikan seller_settings milik toko ini sinkron dengan nama toko baru
     if (res.user != null && storeName.trim().isNotEmpty) {
-      await _client
-          .from('seller_settings')
-          .update({'store_name': storeName.trim()})
-          .eq('id', 'default_store');
+      await _client.from('seller_settings').upsert({
+        'id': res.user!.id,
+        'store_name': storeName.trim(),
+        'payment_instruction': 'Silakan transfer lalu kirim foto bukti transfer ke chat ini ya Kak.',
+      });
     }
     return res;
   }
@@ -94,7 +95,7 @@ class AuthRepository {
       await _client
           .from('seller_settings')
           .update({'store_name': storeName.trim()})
-          .eq('id', 'default_store');
+          .eq('id', user.id);
     }
   }
 }

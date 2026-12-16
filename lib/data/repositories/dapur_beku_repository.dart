@@ -12,8 +12,20 @@ class DapurBekuRepository {
 
   final SupabaseClient _client;
 
+  String get _sellerId {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null || uid.isEmpty) {
+      throw const AuthException('Sesi login tidak ditemukan.');
+    }
+    return uid;
+  }
+
   Future<List<Product>> fetchProducts() async {
-    final rows = await _client.from('products').select().order('nama');
+    final rows = await _client
+        .from('products')
+        .select()
+        .eq('seller_id', _sellerId)
+        .order('nama');
     return rows.map<Product>((r) => Product.fromMap(r)).toList();
   }
 
@@ -21,6 +33,7 @@ class DapurBekuRepository {
     final rows = await _client
         .from('orders')
         .select()
+        .eq('seller_id', _sellerId)
         .order('created_at', ascending: false);
     return rows.map<OrderRecord>((r) => OrderRecord.fromMap(r)).toList();
   }
@@ -29,6 +42,7 @@ class DapurBekuRepository {
     final rows = await _client
         .from('hitl_approvals')
         .select()
+        .eq('seller_id', _sellerId)
         .order('created_at', ascending: false);
     return rows.map<HitlApproval>((r) => HitlApproval.fromMap(r)).toList();
   }
@@ -37,30 +51,52 @@ class DapurBekuRepository {
     final rows = await _client
         .from('restock_alerts')
         .select()
+        .eq('seller_id', _sellerId)
         .eq('is_resolved', false)
         .order('created_at', ascending: false);
     return rows.map<RestockAlert>((r) => RestockAlert.fromMap(r)).toList();
   }
 
   Future<SellerSettings> fetchSettings() async {
+    final uid = _sellerId;
     final row = await _client
         .from('seller_settings')
         .select()
-        .eq('id', 'default_store')
+        .eq('id', uid)
         .maybeSingle();
-    if (row == null) return SellerSettings.empty();
+
+    if (row == null) {
+      final fallbackName =
+          (_client.auth.currentUser?.userMetadata?['store_name'] as String?) ??
+          'Dapur Beku';
+      await _client.from('seller_settings').upsert({
+        'id': uid,
+        'store_name': fallbackName,
+        'payment_instruction': 'Silakan transfer lalu kirim foto bukti transfer ke chat ini ya Kak.',
+      });
+      final created = await _client
+          .from('seller_settings')
+          .select()
+          .eq('id', uid)
+          .maybeSingle();
+      return created == null
+          ? SellerSettings.empty()
+          : SellerSettings.fromMap(created);
+    }
     return SellerSettings.fromMap(row);
   }
 
-  /// Subscribe ke perubahan tabel operasional secara real-time.
+  /// Subscribe ke perubahan tabel operasional milik toko ini secara real-time.
   RealtimeChannel subscribeAll(void Function() onChanged) {
-    final channel = _client.channel('dapur-beku-seller-app');
+    final uid = _sellerId;
+    final channel = _client.channel('dapur-beku-seller-$uid');
     const tables = [
       'products',
       'orders',
       'hitl_approvals',
       'restock_alerts',
       'seller_settings',
+      'wa_sessions',
     ];
     for (final table in tables) {
       channel.onPostgresChanges(
@@ -88,14 +124,16 @@ class DapurBekuRepository {
     required String satuan,
     List<String> aliases = const [],
   }) async {
+    final uid = _sellerId;
     final slug = nama
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
         .replaceAll(RegExp(r'^_+|_+$'), '');
-    final id = 'prod_${slug}_${DateTime.now().millisecondsSinceEpoch % 1000}';
+    final id = 'prod_${slug}_${DateTime.now().millisecondsSinceEpoch % 10000}';
 
     await _client.from('products').insert({
       'id': id,
+      'seller_id': uid,
       'nama': nama.trim(),
       'aliases': aliases,
       'harga': harga,
@@ -137,44 +175,60 @@ class DapurBekuRepository {
     await _client
         .from('orders')
         .update({'fulfillment_status': status})
-        .eq('id', orderId);
+        .eq('id', orderId)
+        .eq('seller_id', _sellerId);
   }
 
   Future<void> applyRestockAlert(String alertId) async {
     await _client.rpc('apply_restock_alert', params: {'p_alert_id': alertId});
   }
 
-  /// Memicu bot Pterodactyl menghasilkan kode pairing 8 digit via Realtime.
+  /// Memicu bot Pterodactyl menghasilkan kode pairing 8 digit untuk toko ini.
   Future<void> requestWaPairing(String rawPhone) async {
+    final uid = _sellerId;
     final phone = normalizeWaPhone(rawPhone);
     if (phone.length < 10) {
       throw const PostgrestException(message: 'Nomor WhatsApp tidak valid.');
     }
+    final now = DateTime.now().toIso8601String();
     await _client
         .from('seller_settings')
         .update({
           'wa_phone': phone,
           'wa_pairing_code': '',
           'wa_status': 'pairing',
-          'updated_at': DateTime.now().toIso8601String(),
+          'updated_at': now,
         })
-        .eq('id', 'default_store');
+        .eq('id', uid);
+
+    await _client.from('wa_sessions').upsert({
+      'session_id': uid,
+      'seller_id': uid,
+      'wa_phone': phone,
+      'wa_pairing_code': '',
+      'wa_status': 'pairing',
+      'updated_at': now,
+    });
   }
 
   Future<void> requestWaDisconnect() async {
+    final uid = _sellerId;
+    final now = DateTime.now().toIso8601String();
     await _client
         .from('seller_settings')
-        .update({
-          'wa_status': 'disconnect_requested',
-          'updated_at': DateTime.now().toIso8601String(),
-        })
-        .eq('id', 'default_store');
+        .update({'wa_status': 'disconnect_requested', 'updated_at': now})
+        .eq('id', uid);
+
+    await _client
+        .from('wa_sessions')
+        .update({'wa_status': 'disconnect_requested', 'updated_at': now})
+        .eq('session_id', uid);
   }
 
   Future<void> updateSettings(Map<String, dynamic> fields) async {
     await _client
         .from('seller_settings')
         .update({...fields, 'updated_at': DateTime.now().toIso8601String()})
-        .eq('id', 'default_store');
+        .eq('id', _sellerId);
   }
 }
