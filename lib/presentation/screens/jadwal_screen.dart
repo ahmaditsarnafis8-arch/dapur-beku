@@ -24,7 +24,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
   Widget build(BuildContext context) {
     final scheduledOrders =
         widget.controller.activeOrders
-            .where((o) => o.normalizedStatus != 'Selesai')
+            .where((o) => o.isPaid && o.normalizedStatus != 'Selesai')
             .toList()
           ..sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
     final restocks = widget.controller.restockAlerts;

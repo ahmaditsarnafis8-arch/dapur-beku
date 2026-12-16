@@ -53,6 +53,7 @@ class AppController extends ChangeNotifier {
     return activeOrders
         .where(
           (o) =>
+              o.isPaid &&
               isSameDay(o.scheduledDate, now) &&
               o.normalizedStatus != 'Selesai',
         )
