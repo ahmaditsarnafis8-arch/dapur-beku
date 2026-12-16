@@ -1,0 +1,363 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/utils/formatters.dart';
+
+/// Header Frost-Navy atas yang konsisten di semua 5 tab utama (parity Stitch).
+class FrostHeader extends StatelessWidget {
+  const FrostHeader({
+    super.key,
+    required this.storeName,
+    this.hasUnreadAlert = false,
+    this.onNotificationTap,
+    this.bottomChild,
+  });
+
+  final String storeName;
+  final bool hasUnreadAlert;
+  final VoidCallback? onNotificationTap;
+  final Widget? bottomChild;
+
+  @override
+  Widget build(BuildContext context) {
+    final topPad = MediaQuery.paddingOf(context).top;
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.primaryContainer,
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(AppRadius.xl),
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.pageMargin,
+        topPad + AppSpacing.lg,
+        AppSpacing.pageMargin,
+        AppSpacing.xl,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: const Icon(
+                  Icons.ac_unit,
+                  color: AppColors.onPrimary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      storeName.isEmpty ? 'Dapur Beku' : storeName,
+                      style: AppText.headlineMd(color: AppColors.onPrimary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      formatLongDate(DateTime.now()),
+                      style: AppText.labelMd(
+                        color: AppColors.onPrimaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Material(
+                color: AppColors.primary,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onNotificationTap,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Icon(
+                          Icons.notifications_outlined,
+                          color: AppColors.onPrimary,
+                          size: 22,
+                        ),
+                        if (hasUnreadAlert)
+                          Positioned(
+                            top: 10,
+                            right: 10,
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: const BoxDecoration(
+                                color: AppColors.accent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (bottomChild != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            bottomChild!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Bottom navigation bar melayang 5-tab (Beranda, Stok, Settings, Order, Jadwal)
+/// dengan efek glass & indikator pill bergeser seperti desain Stitch.
+class FloatingGlassNav extends StatelessWidget {
+  const FloatingGlassNav({
+    super.key,
+    required this.currentIndex,
+    required this.onSelect,
+  });
+
+  final int currentIndex;
+  final ValueChanged<int> onSelect;
+
+  static const _items = [
+    (icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Beranda'),
+    (
+      icon: Icons.inventory_2_outlined,
+      activeIcon: Icons.inventory_2,
+      label: 'Stok',
+    ),
+    (
+      icon: Icons.settings_outlined,
+      activeIcon: Icons.settings,
+      label: 'Settings',
+    ),
+    (
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long,
+      label: 'Order',
+    ),
+    (
+      icon: Icons.calendar_today_outlined,
+      activeIcon: Icons.calendar_today,
+      label: 'Jadwal',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad + 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLowest.withValues(alpha: 0.90),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: AppColors.outlineVariant.withValues(alpha: 0.7),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.10),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final slotWidth = constraints.maxWidth / _items.length;
+                return Stack(
+                  children: [
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      left: currentIndex * slotWidth,
+                      top: 0,
+                      bottom: 0,
+                      width: slotWidth,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.secondaryContainer,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: List.generate(_items.length, (i) {
+                        final item = _items[i];
+                        final active = i == currentIndex;
+                        final color = active
+                            ? AppColors.onSecondaryContainer
+                            : AppColors.onSurfaceVariant;
+                        return Expanded(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => onSelect(i),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    active ? item.activeIcon : item.icon,
+                                    size: 21,
+                                    color: color,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    item.label,
+                                    style: AppText.labelSm(color: color),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum BadgeTone { error, warning, success, info }
+
+class StatusPill extends StatelessWidget {
+  const StatusPill({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.tone,
+  });
+
+  final String label;
+  final IconData icon;
+  final BadgeTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (tone) {
+      BadgeTone.error => (AppColors.errorContainer, AppColors.onErrorContainer),
+      BadgeTone.warning => (
+        AppColors.warningContainer,
+        AppColors.onWarningContainer,
+      ),
+      BadgeTone.success => (
+        AppColors.successContainer,
+        AppColors.onSuccessContainer,
+      ),
+      BadgeTone.info => (
+        AppColors.secondaryContainer,
+        AppColors.onSecondaryContainer,
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: fg),
+          const SizedBox(width: 4),
+          Text(label, style: AppText.labelMd(color: fg)),
+        ],
+      ),
+    );
+  }
+}
+
+class SurfaceCard extends StatelessWidget {
+  const SurfaceCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(AppSpacing.lg),
+    this.onTap,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLowest,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+    return card;
+  }
+}
+
+class EmptyStateCard extends StatelessWidget {
+  const EmptyStateCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      child: Column(
+        children: [
+          Icon(icon, size: 32, color: AppColors.outline),
+          const SizedBox(height: AppSpacing.sm),
+          Text(title, style: AppText.titleMd(), textAlign: TextAlign.center),
+          const SizedBox(height: AppSpacing.xs),
+          Text(subtitle, style: AppText.bodyMd(), textAlign: TextAlign.center),
+        ],
+      ),
+    );
+  }
+}

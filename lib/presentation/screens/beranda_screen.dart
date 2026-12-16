@@ -1,0 +1,564 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/utils/formatters.dart';
+import '../../data/models/hitl_approval.dart';
+import '../../data/models/product.dart';
+import '../../state/app_controller.dart';
+import '../widgets/app_chrome.dart';
+
+class BerandaScreen extends StatelessWidget {
+  const BerandaScreen({
+    super.key,
+    required this.controller,
+    required this.onNavigateTab,
+  });
+
+  final AppController controller;
+  final ValueChanged<int> onNavigateTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final attention = controller.attentionProducts;
+    final deliveries = controller.todayDeliveries;
+    final approvals = controller.pendingApprovals;
+    final restocks = controller.restockAlerts;
+
+    return RefreshIndicator(
+      onRefresh: controller.refresh,
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
+        children: [
+          FrostHeader(
+            storeName: controller.settings.storeName,
+            hasUnreadAlert: approvals.isNotEmpty || attention.isNotEmpty,
+            onNotificationTap: () => onNavigateTab(3),
+            bottomChild: _SummaryCard(controller: controller),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageMargin,
+              AppSpacing.xl,
+              AppSpacing.pageMargin,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (controller.errorMessage != null) ...[
+                  _ErrorBanner(
+                    message: controller.errorMessage!,
+                    onRetry: controller.refresh,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+
+                // Antrean Konfirmasi Bukti Transfer (HITL)
+                if (approvals.isNotEmpty) ...[
+                  _SectionHeader(
+                    title: 'Perlu Konfirmasi Bayar (${approvals.length})',
+                    actionLabel: 'Lihat Order',
+                    onAction: () => onNavigateTab(3),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  for (final a in approvals.take(3)) ...[
+                    _HitlCard(approval: a, controller: controller),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                ],
+
+                // Section 1: Stok Perlu Perhatian
+                _SectionHeader(
+                  title: 'Stok Perlu Perhatian',
+                  actionLabel: 'Semua Stok',
+                  onAction: () => onNavigateTab(1),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                if (attention.isEmpty)
+                  const EmptyStateCard(
+                    icon: Icons.check_circle_outline,
+                    title: 'Semua stok aman',
+                    subtitle: 'Belum ada produk yang habis atau menipis.',
+                  )
+                else
+                  SurfaceCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < attention.take(4).length; i++) ...[
+                          if (i > 0) const Divider(),
+                          _StockAttentionRow(
+                            product: attention[i],
+                            onTap: () => onNavigateTab(1),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.section),
+
+                // Section 2: Jadwal Kirim Hari Ini
+                _SectionHeader(
+                  title: 'Jadwal Kirim Hari Ini',
+                  actionLabel: 'Lihat Jadwal',
+                  onAction: () => onNavigateTab(4),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                if (deliveries.isEmpty)
+                  const EmptyStateCard(
+                    icon: Icons.local_shipping_outlined,
+                    title: 'Belum ada pengiriman hari ini',
+                    subtitle:
+                        'Order dengan jadwal hari ini akan tampil di sini.',
+                  )
+                else
+                  for (final order in deliveries.take(3)) ...[
+                    SurfaceCard(
+                      onTap: () => onNavigateTab(3),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      order.scheduledTime.isEmpty
+                                          ? formatTime(order.createdAt)
+                                          : order.scheduledTime,
+                                      style: AppText.monoMd(
+                                        color: AppColors.primary,
+                                        weight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    Expanded(
+                                      child: Text(
+                                        '${order.customerName} (WA)',
+                                        style: AppText.titleMd(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  order.itemsSummary,
+                                  style: AppText.bodyMd(),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          StatusPill(
+                            label: order.normalizedStatus,
+                            icon: order.normalizedStatus == 'Siap Kirim'
+                                ? Icons.check_circle_outline
+                                : Icons.schedule,
+                            tone: order.normalizedStatus == 'Siap Kirim'
+                                ? BadgeTone.success
+                                : BadgeTone.warning,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                const SizedBox(height: AppSpacing.md),
+
+                // Section 3: Jadwal Restock
+                Text('Jadwal Restock', style: AppText.titleMd()),
+                const SizedBox(height: AppSpacing.md),
+                SurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AppColors.secondaryContainer,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                            child: const Icon(
+                              Icons.inventory_outlined,
+                              color: AppColors.onSecondaryContainer,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Belanja Supplier Utama',
+                                  style: AppText.titleMd(),
+                                ),
+                                Text(
+                                  restocks.isEmpty
+                                      ? 'Stok terpantau aman'
+                                      : '${restocks.length} saran restock aktif dari AI',
+                                  style: AppText.bodyMd(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        attention.isEmpty
+                            ? 'Belum ada produk habis atau menipis yang perlu dibeli.'
+                            : '${attention.length} produk yang habis & menipis sudah masuk catatan restock.',
+                        style: AppText.bodyMd(color: AppColors.onSurface),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () => onNavigateTab(1),
+                              icon: const Icon(
+                                Icons.add_circle_outline,
+                                size: 18,
+                              ),
+                              label: const Text('Tambah Stok'),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          FilledButton.tonal(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.secondaryContainer,
+                              foregroundColor: AppColors.onSecondaryContainer,
+                            ),
+                            onPressed: () => onNavigateTab(4),
+                            child: const Text('Atur Restock'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Total Pendapatan', style: AppText.labelLg()),
+              Text(
+                formatRupiah(controller.totalRevenue),
+                style: AppText.monoMd(
+                  color: AppColors.primary,
+                  size: 16,
+                  weight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: _MetricTile(
+                  label: 'Order Masuk',
+                  value: '${controller.activeOrders.length}',
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: _MetricTile(
+                  label: 'Perlu Dikemas',
+                  value: '${controller.toPackCount}',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLow,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: AppText.labelMd()),
+          const SizedBox(height: 2),
+          Text(value, style: AppText.displayMobile()),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.title,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String title;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(child: Text(title, style: AppText.titleMd())),
+        TextButton.icon(
+          onPressed: onAction,
+          iconAlignment: IconAlignment.end,
+          icon: const Icon(Icons.chevron_right, size: 18),
+          label: Text(actionLabel),
+        ),
+      ],
+    );
+  }
+}
+
+class _StockAttentionRow extends StatelessWidget {
+  const _StockAttentionRow({required this.product, required this.onTap});
+
+  final Product product;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isOut = product.status == StockStatus.habis;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(product.nama, style: AppText.titleMd()),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Sisa ${product.readyStock} ${product.satuan} • Dipesan ${product.bookedStock}',
+                    style: AppText.monoMd(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            StatusPill(
+              label: isOut ? 'Habis' : 'Menipis',
+              icon: isOut ? Icons.error_outline : Icons.warning_amber_rounded,
+              tone: isOut ? BadgeTone.error : BadgeTone.warning,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HitlCard extends StatelessWidget {
+  const _HitlCard({required this.approval, required this.controller});
+
+  final HitlApproval approval;
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${approval.orderCode} • ${approval.customerName}',
+                  style: AppText.titleMd(),
+                ),
+              ),
+              StatusPill(
+                label: approval.statusCocok,
+                icon: approval.isMatch
+                    ? Icons.verified_outlined
+                    : Icons.warning_amber_rounded,
+                tone: approval.isMatch ? BadgeTone.success : BadgeTone.error,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(approval.itemsSummary, style: AppText.bodyMd()),
+          if (approval.aiNotes.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              approval.aiNotes,
+              style: AppText.labelMd(
+                color: approval.isMatch
+                    ? AppColors.onSuccessContainer
+                    : AppColors.onErrorContainer,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Tagihan ${formatRupiah(approval.expectedAmount)}',
+                style: AppText.monoMd(),
+              ),
+              Text(
+                'Terbaca ${formatRupiah(approval.detectedAmount)}',
+                style: AppText.monoMd(
+                  color: AppColors.primary,
+                  weight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    final err = await controller.approveHitlOnly(approval);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          err ??
+                              'Pembayaran ${approval.orderCode} disetujui (LUNAS).',
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  label: const Text('Terima'),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              OutlinedButton(
+                onPressed: () => _showRejectDialog(context),
+                child: const Text('Tolak'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showRejectDialog(BuildContext context) async {
+    final reasonCtrl = TextEditingController();
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tolak Bukti Transfer'),
+        content: TextField(
+          controller: reasonCtrl,
+          decoration: const InputDecoration(
+            labelText: 'Alasan penolakan',
+            hintText: 'Contoh: Nominal kurang Rp5.000',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Tolak'),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      final err = await controller.rejectHitl(approval, reasonCtrl.text);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(err ?? 'Bukti transfer ditolak.')),
+        );
+      }
+    }
+    reasonCtrl.dispose();
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.errorContainer,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, color: AppColors.onErrorContainer),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: AppText.bodyMd(color: AppColors.onErrorContainer),
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+        ],
+      ),
+    );
+  }
+}

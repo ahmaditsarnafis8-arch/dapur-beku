@@ -1,0 +1,280 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/utils/error_message.dart';
+import '../core/utils/formatters.dart';
+import '../data/models/hitl_approval.dart';
+import '../data/models/order_record.dart';
+import '../data/models/product.dart';
+import '../data/models/restock_alert.dart';
+import '../data/models/seller_settings.dart';
+import '../data/repositories/auth_repository.dart';
+import '../data/repositories/dapur_beku_repository.dart';
+
+class AppController extends ChangeNotifier {
+  AppController({required this.authRepo, required this.repo});
+
+  final AuthRepository authRepo;
+  final DapurBekuRepository repo;
+
+  bool isLoading = true;
+  String? errorMessage;
+
+  List<Product> products = const [];
+  List<OrderRecord> orders = const [];
+  List<HitlApproval> approvals = const [];
+  List<RestockAlert> restockAlerts = const [];
+  SellerSettings settings = SellerSettings.empty();
+  SellerProfile? profile;
+
+  RealtimeChannel? _channel;
+  Timer? _debounce;
+
+  // --- Computed metrics untuk Beranda, Order, & AssistiveTouch AI ---
+
+  List<Product> get attentionProducts =>
+      products.where((p) => p.status != StockStatus.aman).toList()
+        ..sort((a, b) => a.readyStock.compareTo(b.readyStock));
+
+  List<Product> get overstockProducts => products
+      .where((p) => p.readyStock >= p.minStock * 4 && p.readyStock >= 15)
+      .toList();
+
+  List<HitlApproval> get pendingApprovals =>
+      approvals.where((a) => a.isPending).toList();
+
+  List<OrderRecord> get activeOrders =>
+      orders.where((o) => !o.isCancelled).toList();
+
+  List<OrderRecord> get todayDeliveries {
+    final now = DateTime.now();
+    return activeOrders
+        .where(
+          (o) =>
+              isSameDay(o.scheduledDate, now) &&
+              o.normalizedStatus != 'Selesai',
+        )
+        .toList();
+  }
+
+  int get totalRevenue => activeOrders
+      .where((o) => o.isPaid)
+      .fold<int>(0, (sum, o) => sum + o.totalAmount);
+
+  int get toPackCount =>
+      activeOrders.where((o) => o.normalizedStatus == 'Dikemas').length;
+
+  bool get isOverOrder =>
+      settings.overOrderAlertEnabled && toPackCount >= settings.dailyOrderLimit;
+
+  int get aiInsightCount {
+    var count = 0;
+    if (isOverOrder) count++;
+    if (attentionProducts.isNotEmpty) count++;
+    if (pendingApprovals.isNotEmpty) count++;
+    if (overstockProducts.isNotEmpty) count++;
+    return count;
+  }
+
+  HitlApproval? pendingApprovalForOrder(String orderId) {
+    for (final a in pendingApprovals) {
+      if (a.orderId == orderId) return a;
+    }
+    return null;
+  }
+
+  /// Ringkasan penjualan per bulan untuk tab Settings.
+  Map<String, ({int count, int revenue})> get monthlySalesSummary {
+    final map = <String, ({int count, int revenue})>{};
+    for (final o in activeOrders.where((o) => o.isPaid)) {
+      final key = formatMonthYear(o.createdAt);
+      final prev = map[key] ?? (count: 0, revenue: 0);
+      map[key] = (count: prev.count + 1, revenue: prev.revenue + o.totalAmount);
+    }
+    return map;
+  }
+
+  Future<void> start() async {
+    await refresh();
+    _channel ??= repo.subscribeAll(() {
+      _debounce?.cancel();
+      _debounce = Timer(const Duration(milliseconds: 250), refresh);
+    });
+  }
+
+  Future<void> refresh() async {
+    try {
+      final results = await Future.wait([
+        repo.fetchProducts(),
+        repo.fetchOrders(),
+        repo.fetchApprovals(),
+        repo.fetchRestockAlerts(),
+        repo.fetchSettings(),
+        authRepo.fetchProfile(),
+      ]);
+      products = results[0] as List<Product>;
+      orders = results[1] as List<OrderRecord>;
+      approvals = results[2] as List<HitlApproval>;
+      restockAlerts = results[3] as List<RestockAlert>;
+      settings = results[4] as SellerSettings;
+      profile = results[5] as SellerProfile?;
+      errorMessage = null;
+    } catch (e) {
+      errorMessage = friendlyError(e);
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> adjustStock(String productId, int delta) async {
+    try {
+      await repo.adjustStock(productId, delta);
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> addProduct({
+    required String nama,
+    required int harga,
+    required int availableStock,
+    required int minStock,
+    required String satuan,
+  }) async {
+    try {
+      await repo.addProduct(
+        nama: nama,
+        harga: harga,
+        availableStock: availableStock,
+        minStock: minStock,
+        satuan: satuan,
+      );
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> approveOrder(OrderRecord order) async {
+    try {
+      final approval = pendingApprovalForOrder(order.id);
+      if (!order.isPaid) {
+        await repo.approveOrderPayment(
+          orderId: order.id,
+          approvalId: approval?.id,
+        );
+      }
+      await repo.updateOrderFulfillmentStatus(order.id, 'Siap Kirim');
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> approveHitlOnly(HitlApproval approval) async {
+    try {
+      await repo.approveOrderPayment(
+        orderId: approval.orderId,
+        approvalId: approval.id,
+      );
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> rejectHitl(HitlApproval approval, String reason) async {
+    try {
+      await repo.rejectOrderPayment(approvalId: approval.id, reason: reason);
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> advanceOrderStatus(String orderId, String nextStatus) async {
+    try {
+      await repo.updateOrderFulfillmentStatus(orderId, nextStatus);
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> applyRestockAlert(String alertId) async {
+    try {
+      await repo.applyRestockAlert(alertId);
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> requestWaPairing(String rawPhone) async {
+    try {
+      await repo.requestWaPairing(rawPhone);
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> requestWaDisconnect() async {
+    try {
+      await repo.requestWaDisconnect();
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> updateSettings(Map<String, dynamic> fields) async {
+    try {
+      await repo.updateSettings(fields);
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> updateProfile({
+    String? ownerName,
+    String? storeName,
+    String? storePhone,
+  }) async {
+    try {
+      await authRepo.updateProfile(
+        ownerName: ownerName,
+        storeName: storeName,
+        storePhone: storePhone,
+      );
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    if (_channel != null) {
+      Supabase.instance.client.removeChannel(_channel!);
+    }
+    super.dispose();
+  }
+}
