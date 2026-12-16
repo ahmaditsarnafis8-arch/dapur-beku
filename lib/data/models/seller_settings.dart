@@ -7,6 +7,7 @@ class SellerSettings {
     required this.waPairingCode,
     required this.waStatus,
     required this.aiMode,
+    required this.aiPersona,
     required this.dailyOrderLimit,
     required this.stockAlertEnabled,
     required this.overOrderAlertEnabled,
@@ -22,6 +23,7 @@ class SellerSettings {
   final String waPairingCode;
   final String waStatus;
   final String aiMode;
+  final String aiPersona;
   final int dailyOrderLimit;
   final bool stockAlertEnabled;
   final bool overOrderAlertEnabled;
@@ -40,6 +42,7 @@ class SellerSettings {
     waPairingCode: '',
     waStatus: 'disconnected',
     aiMode: 'Otomatis',
+    aiPersona: '',
     dailyOrderLimit: 10,
     stockAlertEnabled: true,
     overOrderAlertEnabled: true,
@@ -57,6 +60,7 @@ class SellerSettings {
       waPairingCode: map['wa_pairing_code'] as String? ?? '',
       waStatus: map['wa_status'] as String? ?? 'disconnected',
       aiMode: map['ai_mode'] as String? ?? 'Otomatis',
+      aiPersona: map['ai_persona'] as String? ?? '',
       dailyOrderLimit: (map['daily_order_limit'] as num?)?.toInt() ?? 10,
       stockAlertEnabled: map['stock_alert_enabled'] as bool? ?? true,
       overOrderAlertEnabled: map['over_order_alert_enabled'] as bool? ?? true,

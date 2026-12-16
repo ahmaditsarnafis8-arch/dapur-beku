@@ -19,12 +19,15 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _waPhoneCtrl = TextEditingController();
+  final _personaCtrl = TextEditingController();
   bool _requestingCode = false;
+  bool _savingPersona = false;
 
   @override
   void initState() {
     super.initState();
     _waPhoneCtrl.text = widget.controller.settings.waPhone;
+    _personaCtrl.text = widget.controller.settings.aiPersona;
   }
 
   @override
@@ -34,11 +37,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         widget.controller.settings.waPhone.isNotEmpty) {
       _waPhoneCtrl.text = widget.controller.settings.waPhone;
     }
+    if (_personaCtrl.text.isEmpty &&
+        widget.controller.settings.aiPersona.isNotEmpty) {
+      _personaCtrl.text = widget.controller.settings.aiPersona;
+    }
   }
 
   @override
   void dispose() {
     _waPhoneCtrl.dispose();
+    _personaCtrl.dispose();
     super.dispose();
   }
 
@@ -283,10 +291,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: AppSpacing.md),
                 SurfaceCard(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Text('Gaya Bahasa Bot', style: AppText.labelLg()),
+                      const SizedBox(height: 4),
                       Text(
-                        'Mode Respon AI ke Pembeli',
+                        'Tulis gaya bahasa yang kamu inginkan. Perubahan langsung berlaku di chat WA berikutnya.',
+                        style: AppText.bodyMd(),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      TextField(
+                        controller: _personaCtrl,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          hintText: 'Contoh: Ramah, santai, panggil Kak/Bunda, pakai sedikit emoji, jawab singkat.',
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: FilledButton.icon(
+                          onPressed: _savingPersona
+                              ? null
+                              : () async {
+                                  setState(() => _savingPersona = true);
+                                  final err = await widget.controller
+                                      .updateSettings({
+                                        'ai_persona': _personaCtrl.text.trim(),
+                                      });
+                                  if (mounted) {
+                                    setState(() => _savingPersona = false);
+                                    _snack(
+                                      err ?? 'Gaya bahasa bot diperbarui.',
+                                    );
+                                  }
+                                },
+                          icon: const Icon(Icons.save_outlined, size: 18),
+                          label: const Text('Simpan Gaya Bahasa'),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      const Divider(),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Mode Respon Bot ke Pembeli',
                         style: AppText.labelLg(),
                       ),
                       const SizedBox(height: AppSpacing.sm),
