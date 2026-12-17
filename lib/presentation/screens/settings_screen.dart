@@ -5,7 +5,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
-import '../../data/services/gopay_merchant_service.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 
@@ -453,14 +452,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'QRIS Dinamis & Mutasi GoPay',
+                              'QRIS Dinamis & Mutasi ShopeePay',
                               style: AppText.titleMd(),
                             ),
                             Text(
                               s.hasQris
-                                  ? (s.hasGopayAuto
-                                        ? 'QRIS Aktif • Cek Mutasi Otomatis Aktif'
-                                        : 'QRIS Dinamis Aktif (cek manual / bukti foto)')
+                                  ? (s.hasShopeePayAuto
+                                        ? 'QRIS Aktif • Cek Mutasi ShopeePay Aktif'
+                                        : 'QRIS Dinamis Aktif (cek via bukti foto)')
                                   : 'Belum diatur — transfer manual tetap aktif',
                               style: AppText.bodyMd(),
                             ),
@@ -680,191 +679,99 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _openEditQrisSheet(BuildContext context) async {
     final s = widget.controller.settings;
     final qrisCtrl = TextEditingController(text: s.staticQris);
-    final phoneCtrl = TextEditingController(text: s.waPhone);
-    final otpCtrl = TextEditingController();
-
-    String? otpToken;
-    var sendingOtp = false;
-    var verifyingOtp = false;
-    var savingQris = false;
-    String? inlineStatus;
+    final tokenCtrl = TextEditingController(text: s.shopeepayToken);
+    final storeIdCtrl = TextEditingController(text: s.shopeepayStoreId);
 
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.pageMargin,
-            0,
-            AppSpacing.pageMargin,
-            MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xl,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Atur QRIS Dinamis & GoPay Merchant',
-                  style: AppText.headlineMd(),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.pageMargin,
+          0,
+          AppSpacing.pageMargin,
+          MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xl,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Atur QRIS Dinamis & Mutasi ShopeePay',
+                style: AppText.headlineMd(),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Tempel string QRIS statis dari bank atau e-wallet mana pun (BCA, BRI, Dana, GoPay, ShopeePay, dll.) agar bot mengirim QRIS pas nominal.',
+                style: AppText.bodyMd(),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              TextField(
+                controller: qrisCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'String QRIS Statis (Semua Bank / E-Wallet)',
+                  hintText: '00020101021126...',
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Tempel string QRIS statis toko agar bot mengirim QRIS pas nominal. Login OTP GoPay Merchant opsional untuk cek mutasi otomatis.',
-                  style: AppText.bodyMd(),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                TextField(
-                  controller: qrisCtrl,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'String QRIS Statis',
-                    hintText: '00020101021126...',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                FilledButton(
-                  onPressed: savingQris
-                      ? null
-                      : () async {
-                          setSheetState(() => savingQris = true);
-                          final err = await widget.controller.updateSettings({
-                            'static_qris': qrisCtrl.text.trim(),
-                          });
-                          if (!ctx.mounted) return;
-                          setSheetState(() => savingQris = false);
-                          _snack(err ?? 'String QRIS berhasil disimpan.');
-                        },
-                  child: Text(savingQris ? 'Menyimpan...' : 'Simpan QRIS'),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                const Divider(),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Login OTP GoPay Merchant', style: AppText.titleMd()),
-                    if (s.hasGopayAuto)
-                      const StatusPill(
-                        label: 'Terhubung',
-                        icon: Icons.check_circle_outline,
-                        tone: BadgeTone.success,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: phoneCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'No. HP GoPay Merchant',
-                          hintText: '0812-3456-7890',
-                        ),
-                      ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const Divider(),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Auto-Cek Mutasi ShopeePay', style: AppText.titleMd()),
+                  if (s.hasShopeePayAuto)
+                    const StatusPill(
+                      label: 'Aktif',
+                      icon: Icons.check_circle_outline,
+                      tone: BadgeTone.success,
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    FilledButton.tonal(
-                      onPressed: sendingOtp
-                          ? null
-                          : () async {
-                              setSheetState(() {
-                                sendingOtp = true;
-                                inlineStatus = null;
-                              });
-                              try {
-                                final token =
-                                    await GopayMerchantService.requestOtp(
-                                      phoneCtrl.text,
-                                    );
-                                setSheetState(() {
-                                  otpToken = token;
-                                  inlineStatus = 'OTP terkirim! Cek SMS/WA dari GoBiz lalu masukkan kodenya di bawah.';
-                                });
-                              } catch (e) {
-                                setSheetState(() {
-                                  inlineStatus = 'Gagal kirim OTP: $e';
-                                });
-                              } finally {
-                                setSheetState(() => sendingOtp = false);
-                              }
-                            },
-                      child: Text(sendingOtp ? '...' : 'Kirim OTP'),
-                    ),
-                  ],
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Opsional — kosongkan jika pakai QRIS bank lain atau verifikasi via foto bukti bayar.',
+                style: AppText.bodyMd(),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: tokenCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Token ShopeePay Merchant (Opsional)',
+                  hintText: 'B:...',
                 ),
-                if (otpToken != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: otpCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Kode OTP GoBiz',
-                            hintText: 'Masukkan OTP',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      FilledButton(
-                        onPressed: verifyingOtp
-                            ? null
-                            : () async {
-                                setSheetState(() {
-                                  verifyingOtp = true;
-                                  inlineStatus = null;
-                                });
-                                try {
-                                  final session =
-                                      await GopayMerchantService.verifyOtp(
-                                        otp: otpCtrl.text,
-                                        otpToken: otpToken!,
-                                      );
-                                  final err = await widget.controller
-                                      .updateSettings({
-                                        'static_qris': qrisCtrl.text.trim(),
-                                        'gopay_merchant_id': session.merchantId,
-                                        'gopay_access_token':
-                                            session.accessToken,
-                                        'gopay_refresh_token':
-                                            session.refreshToken,
-                                        'gopay_token_expires_at':
-                                            session.expiresAt,
-                                      });
-                                  if (!ctx.mounted) return;
-                                  Navigator.pop(ctx);
-                                  _snack(
-                                    err ?? 'GoPay Merchant terhubung! Cek mutasi otomatis aktif.',
-                                  );
-                                } catch (e) {
-                                  setSheetState(() {
-                                    inlineStatus = 'Verifikasi gagal: $e';
-                                  });
-                                } finally {
-                                  if (ctx.mounted) {
-                                    setSheetState(() => verifyingOtp = false);
-                                  }
-                                }
-                              },
-                        child: Text(verifyingOtp ? '...' : 'Verifikasi'),
-                      ),
-                    ],
-                  ),
-                ],
-                if (inlineStatus != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    inlineStatus!,
-                    style: AppText.labelMd(color: AppColors.primary),
-                  ),
-                ],
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: storeIdCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText:
+                      'Store ID ShopeePay (Opsional, otomatis jika kosong)',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton(
+                onPressed: () async {
+                  final token = tokenCtrl.text.trim();
+                  if (token.isNotEmpty && !token.startsWith('B:')) {
+                    _snack('Format Token ShopeePay harus diawali "B:".');
+                    return;
+                  }
+                  final err = await widget.controller.updateSettings({
+                    'static_qris': qrisCtrl.text.trim(),
+                    'shopeepay_token': token,
+                    'shopeepay_store_id': storeIdCtrl.text.trim(),
+                  });
+                  if (!ctx.mounted) return;
+                  Navigator.pop(ctx);
+                  _snack(err ?? 'Pengaturan QRIS berhasil disimpan.');
+                },
+                child: const Text('Simpan Pengaturan QRIS'),
+              ),
+            ],
           ),
         ),
       ),
