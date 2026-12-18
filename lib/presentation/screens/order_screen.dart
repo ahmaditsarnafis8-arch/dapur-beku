@@ -51,7 +51,6 @@ class _OrderScreenState extends State<OrderScreen> {
         children: [
           FrostHeader(
             storeName: widget.controller.settings.storeName,
-            hasUnreadAlert: widget.controller.pendingApprovals.isNotEmpty,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(

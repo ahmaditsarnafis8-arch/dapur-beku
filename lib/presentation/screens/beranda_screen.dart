@@ -35,8 +35,6 @@ class BerandaScreen extends StatelessWidget {
         children: [
           FrostHeader(
             storeName: controller.settings.storeName,
-            hasUnreadAlert: approvals.isNotEmpty || attention.isNotEmpty,
-            onNotificationTap: () => onNavigateTab(3),
             bottomChild: _SummaryCard(controller: controller),
           ),
           Padding(

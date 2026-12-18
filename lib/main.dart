@@ -9,9 +9,12 @@ import 'core/theme/app_text.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/dapur_beku_repository.dart';
+import 'data/repositories/notification_repository.dart';
+import 'data/services/local_notification_service.dart';
 import 'presentation/app_shell.dart';
 import 'presentation/screens/login_screen.dart';
 import 'state/app_controller.dart';
+import 'state/notification_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +40,10 @@ class DapurBekuApp extends StatefulWidget {
 class _DapurBekuAppState extends State<DapurBekuApp> {
   late final AuthRepository _authRepo;
   late final DapurBekuRepository _repo;
+  late final NotificationRepository _notifRepo;
+  late final LocalNotificationService _localNotifications;
   AppController? _controller;
+  NotificationController? _notificationController;
 
   @override
   void initState() {
@@ -45,13 +51,22 @@ class _DapurBekuAppState extends State<DapurBekuApp> {
     final client = Supabase.instance.client;
     _authRepo = AuthRepository(client);
     _repo = DapurBekuRepository(client);
-    if (_authRepo.currentUser != null) {
+    _notifRepo = NotificationRepository(client);
+    _localNotifications = LocalNotificationService();
+    final user = _authRepo.currentUser;
+    if (user != null) {
       _controller = AppController(authRepo: _authRepo, repo: _repo);
+      _notificationController = NotificationController(
+        repo: _notifRepo,
+        localNotifications: _localNotifications,
+        userId: user.id,
+      );
     }
   }
 
   @override
   void dispose() {
+    _notificationController?.dispose();
     _controller?.dispose();
     super.dispose();
   }
@@ -69,13 +84,31 @@ class _DapurBekuAppState extends State<DapurBekuApp> {
               snapshot.data?.session ??
               Supabase.instance.client.auth.currentSession;
           if (session == null) {
+            _notificationController?.dispose();
+            _notificationController = null;
             _controller?.dispose();
             _controller = null;
             return LoginScreen(authRepo: _authRepo);
           }
 
+          if (_notificationController != null &&
+              _notificationController!.userId != session.user.id) {
+            _notificationController?.dispose();
+            _notificationController = null;
+            _controller?.dispose();
+            _controller = null;
+          }
+
           _controller ??= AppController(authRepo: _authRepo, repo: _repo);
-          return AppShell(controller: _controller!);
+          _notificationController ??= NotificationController(
+            repo: _notifRepo,
+            localNotifications: _localNotifications,
+            userId: session.user.id,
+          );
+          return AppShell(
+            controller: _controller!,
+            notificationController: _notificationController!,
+          );
         },
       ),
     );

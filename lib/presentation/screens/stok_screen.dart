@@ -58,7 +58,6 @@ class _StokScreenState extends State<StokScreen> {
         children: [
           FrostHeader(
             storeName: widget.controller.settings.storeName,
-            hasUnreadAlert: widget.controller.attentionProducts.isNotEmpty,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(

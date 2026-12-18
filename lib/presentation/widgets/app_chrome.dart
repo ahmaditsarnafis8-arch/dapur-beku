@@ -7,25 +7,27 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import 'about_sheet.dart';
+import 'notification_center_sheet.dart';
 
 /// Header Frost-Navy atas yang konsisten di semua 5 tab utama (parity Stitch).
 class FrostHeader extends StatelessWidget {
   const FrostHeader({
     super.key,
     required this.storeName,
-    this.hasUnreadAlert = false,
-    this.onNotificationTap,
     this.bottomChild,
   });
 
   final String storeName;
-  final bool hasUnreadAlert;
-  final VoidCallback? onNotificationTap;
   final Widget? bottomChild;
 
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.paddingOf(context).top;
+    final scope = NotificationScope.maybeOf(context);
+    final notifController = scope?.notifier;
+    final unreadCount = notifController?.unreadCount ?? 0;
+    final badgeText = notifController?.unreadBadgeLabel ?? '';
+
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
@@ -70,37 +72,66 @@ class FrostHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              Material(
-                color: AppColors.primary,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onNotificationTap,
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        const Icon(
-                          Icons.notifications_outlined,
-                          color: AppColors.onPrimary,
-                          size: 22,
-                        ),
-                        if (hasUnreadAlert)
-                          Positioned(
-                            top: 10,
-                            right: 10,
-                            child: Container(
-                              width: 10,
-                              height: 10,
-                              decoration: const BoxDecoration(
-                                color: AppColors.accent,
-                                shape: BoxShape.circle,
+              Semantics(
+                button: true,
+                label: 'Buka notifikasi',
+                child: Material(
+                  color: AppColors.primary,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: notifController == null
+                        ? null
+                        : () => showNotificationCenterSheet(
+                            context,
+                            controller: notifController,
+                            onNavigateTab: scope!.onNavigateTab,
+                          ),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          const Icon(
+                            Icons.notifications_outlined,
+                            color: AppColors.onPrimary,
+                            size: 22,
+                          ),
+                          if (unreadCount > 0)
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minWidth: 18,
+                                  minHeight: 18,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.error,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: AppColors.primary,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  badgeText,
+                                  style: AppText.monoMd(
+                                    color: AppColors.onPrimary,
+                                    size: 10,
+                                    weight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

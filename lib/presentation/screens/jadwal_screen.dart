@@ -37,7 +37,6 @@ class _JadwalScreenState extends State<JadwalScreen> {
         children: [
           FrostHeader(
             storeName: widget.controller.settings.storeName,
-            hasUnreadAlert: restocks.isNotEmpty,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(

@@ -82,7 +82,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           FrostHeader(
             storeName: s.storeName,
-            hasUnreadAlert: widget.controller.pendingApprovals.isNotEmpty,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
