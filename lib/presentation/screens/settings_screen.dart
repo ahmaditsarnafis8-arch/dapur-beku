@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/content_filter.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
@@ -22,12 +23,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _personaCtrl = TextEditingController();
   bool _requestingCode = false;
   bool _savingPersona = false;
+  String? _personaError;
 
   @override
   void initState() {
     super.initState();
     _waPhoneCtrl.text = widget.controller.settings.waPhone;
     _personaCtrl.text = widget.controller.settings.aiPersona;
+    _personaCtrl.addListener(_onPersonaChanged);
+  }
+
+  void _onPersonaChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (_personaError != null) _personaError = null;
+    });
   }
 
   @override
@@ -45,6 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    _personaCtrl.removeListener(_onPersonaChanged);
     _waPhoneCtrl.dispose();
     _personaCtrl.dispose();
     super.dispose();
@@ -303,32 +314,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       TextField(
                         controller: _personaCtrl,
                         maxLines: 3,
-                        decoration: const InputDecoration(
-                          hintText: 'Contoh: Ramah, santai, panggil Kak/Bunda, pakai sedikit emoji, jawab singkat.',
+                        decoration: InputDecoration(
+                          hintText:
+                              'Contoh: Ramah, santai, panggil Kak/Bunda, pakai sedikit emoji, jawab singkat.',
+                          errorText: _personaError,
+                          errorMaxLines: 2,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: FilledButton.icon(
-                          onPressed: _savingPersona
-                              ? null
-                              : () async {
-                                  setState(() => _savingPersona = true);
-                                  final err = await widget.controller
-                                      .updateSettings({
-                                        'ai_persona': _personaCtrl.text.trim(),
-                                      });
-                                  if (mounted) {
-                                    setState(() => _savingPersona = false);
-                                    _snack(
-                                      err ?? 'Gaya bahasa bot diperbarui.',
-                                    );
-                                  }
-                                },
-                          icon: const Icon(Icons.save_outlined, size: 18),
-                          label: const Text('Simpan Gaya Bahasa'),
-                        ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Builder(
+                            builder: (_) {
+                              final len = ContentFilter.sanitizeText(
+                                _personaCtrl.text,
+                              ).length;
+                              final overLimit =
+                                  len > ContentFilter.maxPersonaLength;
+                              return Text(
+                                '$len/${ContentFilter.maxPersonaLength}',
+                                style: AppText.monoMd(
+                                  size: 12,
+                                  color: overLimit
+                                      ? AppColors.error
+                                      : AppColors.onSurfaceVariant,
+                                ),
+                              );
+                            },
+                          ),
+                          FilledButton.icon(
+                            onPressed: _savingPersona
+                                ? null
+                                : () async {
+                                    final validationError =
+                                        ContentFilter.validateAiPersona(
+                                          _personaCtrl.text,
+                                        );
+                                    if (validationError != null) {
+                                      setState(
+                                        () => _personaError = validationError,
+                                      );
+                                      return;
+                                    }
+
+                                    setState(() {
+                                      _personaError = null;
+                                      _savingPersona = true;
+                                    });
+                                    final err = await widget.controller
+                                        .updateAiPersona(_personaCtrl.text);
+                                    if (!mounted) return;
+                                    setState(() {
+                                      _savingPersona = false;
+                                      if (err != null) {
+                                        _personaError = err;
+                                      } else {
+                                        _personaCtrl.text =
+                                            ContentFilter.sanitizeText(
+                                              _personaCtrl.text,
+                                            );
+                                      }
+                                    });
+                                    if (err == null) {
+                                      _snack('Gaya bahasa bot diperbarui.');
+                                    }
+                                  },
+                            icon: const Icon(Icons.save_outlined, size: 18),
+                            label: const Text('Simpan Gaya Bahasa'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: AppSpacing.md),
                       const Divider(),
@@ -367,9 +422,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           style: AppText.bodyMd(),
                         ),
                         value: s.stockAlertEnabled,
-                        onChanged: (v) => widget.controller.updateSettings({
-                          'stock_alert_enabled': v,
-                        }),
+                        onChanged: (v) async {
+                          final err = await widget.controller.updateSettings({
+                            'stock_alert_enabled': v,
+                          });
+                          if (err != null) _snack(err);
+                        },
                       ),
                       SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
@@ -382,9 +440,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           style: AppText.bodyMd(),
                         ),
                         value: s.overOrderAlertEnabled,
-                        onChanged: (v) => widget.controller.updateSettings({
-                          'over_order_alert_enabled': v,
-                        }),
+                        onChanged: (v) async {
+                          final err = await widget.controller.updateSettings({
+                            'over_order_alert_enabled': v,
+                          });
+                          if (err != null) _snack(err);
+                        },
                       ),
                     ],
                   ),
@@ -545,133 +606,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _openEditProfileSheet(BuildContext context) async {
-    final ownerCtrl = TextEditingController(
-      text: widget.controller.profile?.ownerName ?? '',
-    );
-    final storeCtrl = TextEditingController(
-      text: widget.controller.settings.storeName,
-    );
-    final phoneCtrl = TextEditingController(
-      text:
-          widget.controller.profile?.storePhone ??
-          widget.controller.settings.waPhone,
-    );
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.pageMargin,
-          0,
-          AppSpacing.pageMargin,
-          MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Edit Profil', style: AppText.headlineMd()),
-            const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: ownerCtrl,
-              decoration: const InputDecoration(labelText: 'Nama Penjual'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: storeCtrl,
-              decoration: const InputDecoration(labelText: 'Nama Toko'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Nomor Telepon Toko',
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton(
-              onPressed: () async {
-                final err = await widget.controller.updateProfile(
-                  ownerName: ownerCtrl.text,
-                  storeName: storeCtrl.text,
-                  storePhone: phoneCtrl.text,
-                );
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                _snack(err ?? 'Profil penjual diperbarui.');
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
+      builder: (ctx) => _EditProfileSheet(
+        controller: widget.controller,
+        onSaved: (msg) => _snack(msg),
       ),
     );
   }
 
   Future<void> _openEditPaymentSheet(BuildContext context) async {
-    final s = widget.controller.settings;
-    final bankCtrl = TextEditingController(text: s.bankName);
-    final accCtrl = TextEditingController(text: s.bankAccountNumber);
-    final holderCtrl = TextEditingController(text: s.bankAccountHolder);
-    final instrCtrl = TextEditingController(text: s.paymentInstruction);
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.pageMargin,
-          0,
-          AppSpacing.pageMargin,
-          MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Atur Rekening Pembayaran', style: AppText.headlineMd()),
-            const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: bankCtrl,
-              decoration: const InputDecoration(labelText: 'Nama Bank'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: accCtrl,
-              decoration: const InputDecoration(labelText: 'Nomor Rekening'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: holderCtrl,
-              decoration: const InputDecoration(labelText: 'Atas Nama'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: instrCtrl,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Pesan Instruksi Bayar (dikirim AI ke pembeli)',
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton(
-              onPressed: () async {
-                final err = await widget.controller.updateSettings({
-                  'bank_name': bankCtrl.text.trim(),
-                  'bank_account_number': accCtrl.text.trim(),
-                  'bank_account_holder': holderCtrl.text.trim(),
-                  'payment_instruction': instrCtrl.text.trim(),
-                });
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                _snack(err ?? 'Pengaturan pembayaran diperbarui.');
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
+      builder: (ctx) => _EditPaymentSheet(
+        controller: widget.controller,
+        onSaved: (msg) => _snack(msg),
       ),
     );
   }
@@ -813,5 +764,271 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
     }
     passCtrl.dispose();
+  }
+}
+
+class _EditProfileSheet extends StatefulWidget {
+  const _EditProfileSheet({required this.controller, required this.onSaved});
+
+  final AppController controller;
+  final ValueChanged<String> onSaved;
+
+  @override
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends State<_EditProfileSheet> {
+  late final TextEditingController _ownerCtrl;
+  late final TextEditingController _storeCtrl;
+  late final TextEditingController _phoneCtrl;
+  String? _storeError;
+  String? _submitError;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownerCtrl = TextEditingController(
+      text: widget.controller.profile?.ownerName ?? '',
+    );
+    _storeCtrl = TextEditingController(
+      text: widget.controller.settings.storeName,
+    );
+    _phoneCtrl = TextEditingController(
+      text:
+          widget.controller.profile?.storePhone ??
+          widget.controller.settings.waPhone,
+    );
+  }
+
+  @override
+  void dispose() {
+    _ownerCtrl.dispose();
+    _storeCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final storeErr = ContentFilter.validateCustomerFacingText(_storeCtrl.text);
+    if (storeErr != null) {
+      setState(() {
+        _storeError = storeErr;
+        _submitError = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _storeError = null;
+      _submitError = null;
+      _saving = true;
+    });
+    final err = await widget.controller.updateProfile(
+      ownerName: _ownerCtrl.text,
+      storeName: _storeCtrl.text,
+      storePhone: _phoneCtrl.text,
+    );
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        _saving = false;
+        _submitError = err;
+      });
+      return;
+    }
+    Navigator.pop(context);
+    widget.onSaved('Profil penjual diperbarui.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.pageMargin,
+        0,
+        AppSpacing.pageMargin,
+        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xl,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Edit Profil', style: AppText.headlineMd()),
+            const SizedBox(height: AppSpacing.lg),
+            TextField(
+              controller: _ownerCtrl,
+              decoration: const InputDecoration(labelText: 'Nama Penjual'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _storeCtrl,
+              onChanged: (_) {
+                if (_storeError != null) setState(() => _storeError = null);
+              },
+              decoration: InputDecoration(
+                labelText: 'Nama Toko',
+                errorText: _storeError,
+                errorMaxLines: 2,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Nomor Telepon Toko',
+              ),
+            ),
+            if (_submitError != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                _submitError!,
+                style: AppText.bodyMd(color: AppColors.error),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton(
+              onPressed: _saving ? null : _submit,
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EditPaymentSheet extends StatefulWidget {
+  const _EditPaymentSheet({required this.controller, required this.onSaved});
+
+  final AppController controller;
+  final ValueChanged<String> onSaved;
+
+  @override
+  State<_EditPaymentSheet> createState() => _EditPaymentSheetState();
+}
+
+class _EditPaymentSheetState extends State<_EditPaymentSheet> {
+  late final TextEditingController _bankCtrl;
+  late final TextEditingController _accCtrl;
+  late final TextEditingController _holderCtrl;
+  late final TextEditingController _instrCtrl;
+  String? _instrError;
+  String? _submitError;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.controller.settings;
+    _bankCtrl = TextEditingController(text: s.bankName);
+    _accCtrl = TextEditingController(text: s.bankAccountNumber);
+    _holderCtrl = TextEditingController(text: s.bankAccountHolder);
+    _instrCtrl = TextEditingController(text: s.paymentInstruction);
+  }
+
+  @override
+  void dispose() {
+    _bankCtrl.dispose();
+    _accCtrl.dispose();
+    _holderCtrl.dispose();
+    _instrCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final instrErr = ContentFilter.validateCustomerFacingText(_instrCtrl.text);
+    if (instrErr != null) {
+      setState(() {
+        _instrError = instrErr;
+        _submitError = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _instrError = null;
+      _submitError = null;
+      _saving = true;
+    });
+    final err = await widget.controller.updatePaymentSettings(
+      bankName: _bankCtrl.text,
+      bankAccountNumber: _accCtrl.text,
+      bankAccountHolder: _holderCtrl.text,
+      paymentInstruction: _instrCtrl.text,
+    );
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        _saving = false;
+        _submitError = err;
+      });
+      return;
+    }
+    Navigator.pop(context);
+    widget.onSaved('Pengaturan pembayaran diperbarui.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.pageMargin,
+        0,
+        AppSpacing.pageMargin,
+        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xl,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Atur Rekening Pembayaran', style: AppText.headlineMd()),
+            const SizedBox(height: AppSpacing.lg),
+            TextField(
+              controller: _bankCtrl,
+              decoration: const InputDecoration(labelText: 'Nama Bank'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _accCtrl,
+              decoration: const InputDecoration(labelText: 'Nomor Rekening'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _holderCtrl,
+              decoration: const InputDecoration(labelText: 'Atas Nama'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _instrCtrl,
+              maxLines: 3,
+              onChanged: (_) {
+                if (_instrError != null) setState(() => _instrError = null);
+              },
+              decoration: InputDecoration(
+                labelText: 'Pesan Instruksi Bayar (dikirim AI ke pembeli)',
+                errorText: _instrError,
+                errorMaxLines: 2,
+              ),
+            ),
+            if (_submitError != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                _submitError!,
+                style: AppText.bodyMd(color: AppColors.error),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton(
+              onPressed: _saving ? null : _submit,
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

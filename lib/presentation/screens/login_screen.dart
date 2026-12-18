@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/content_filter.dart';
 import '../../core/utils/error_message.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../widgets/about_sheet.dart';
@@ -167,7 +168,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 if (v == null || v.trim().isEmpty) {
                                   return 'Nama toko wajib diisi';
                                 }
-                                return null;
+                                return ContentFilter.validateCustomerFacingText(
+                                  v,
+                                );
                               },
                             ),
                             const SizedBox(height: AppSpacing.md),

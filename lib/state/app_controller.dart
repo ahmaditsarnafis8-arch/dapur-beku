@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/utils/content_filter.dart';
 import '../core/utils/error_message.dart';
 import '../core/utils/formatters.dart';
 import '../data/models/hitl_approval.dart';
@@ -252,11 +253,54 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<String?> updateAiPersona(String rawPersona) async {
+    final sanitized = ContentFilter.sanitizeText(rawPersona);
+    final err = ContentFilter.validateAiPersona(sanitized);
+    if (err != null) return err;
+    try {
+      await repo.updateSettings({'ai_persona': sanitized});
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> updatePaymentSettings({
+    required String bankName,
+    required String bankAccountNumber,
+    required String bankAccountHolder,
+    required String paymentInstruction,
+  }) async {
+    final cleanInstruction = ContentFilter.sanitizeText(
+      paymentInstruction,
+      allowNewlines: true,
+    );
+    final err = ContentFilter.validateCustomerFacingText(cleanInstruction);
+    if (err != null) return err;
+    try {
+      await repo.updateSettings({
+        'bank_name': bankName.trim(),
+        'bank_account_number': bankAccountNumber.trim(),
+        'bank_account_holder': bankAccountHolder.trim(),
+        'payment_instruction': cleanInstruction,
+      });
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
   Future<String?> updateProfile({
     String? ownerName,
     String? storeName,
     String? storePhone,
   }) async {
+    if (storeName != null) {
+      final err = ContentFilter.validateCustomerFacingText(storeName);
+      if (err != null) return err;
+    }
     try {
       await authRepo.updateProfile(
         ownerName: ownerName,

@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/utils/content_filter.dart';
 import '../models/seller_settings.dart';
 
 class AuthRepository {
@@ -26,17 +27,23 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
+    final cleanStoreName = ContentFilter.sanitizeText(storeName);
+    final nameErr = ContentFilter.validateCustomerFacingText(cleanStoreName);
+    if (nameErr != null) {
+      throw PostgrestException(message: nameErr);
+    }
+
     final res = await _client.auth.signUp(
       email: email.trim(),
       password: password,
-      data: {'store_name': storeName.trim()},
+      data: {'store_name': cleanStoreName},
     );
 
     // Pastikan seller_settings milik toko ini sinkron dengan nama toko baru
-    if (res.user != null && storeName.trim().isNotEmpty) {
+    if (res.user != null && cleanStoreName.isNotEmpty) {
       await _client.from('seller_settings').upsert({
         'id': res.user!.id,
-        'store_name': storeName.trim(),
+        'store_name': cleanStoreName,
         'payment_instruction': 'Silakan transfer lalu kirim foto bukti transfer ke chat ini ya Kak.',
       });
     }
@@ -82,19 +89,28 @@ class AuthRepository {
     final user = currentUser;
     if (user == null) return;
 
+    String? cleanStoreName;
+    if (storeName != null) {
+      cleanStoreName = ContentFilter.sanitizeText(storeName);
+      final nameErr = ContentFilter.validateCustomerFacingText(cleanStoreName);
+      if (nameErr != null) {
+        throw PostgrestException(message: nameErr);
+      }
+    }
+
     await _client.from('seller_profiles').upsert({
       'id': user.id,
       'email': user.email ?? '',
       if (ownerName != null) 'owner_name': ownerName.trim(),
-      if (storeName != null) 'store_name': storeName.trim(),
+      if (cleanStoreName != null) 'store_name': cleanStoreName,
       if (storePhone != null) 'store_phone': storePhone.trim(),
       'updated_at': DateTime.now().toIso8601String(),
     });
 
-    if (storeName != null && storeName.trim().isNotEmpty) {
+    if (cleanStoreName != null && cleanStoreName.isNotEmpty) {
       await _client
           .from('seller_settings')
-          .update({'store_name': storeName.trim()})
+          .update({'store_name': cleanStoreName})
           .eq('id', user.id);
     }
   }
