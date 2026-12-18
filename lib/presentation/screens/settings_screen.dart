@@ -10,9 +10,14 @@ import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.controller});
+  const SettingsScreen({
+    super.key,
+    required this.controller,
+    this.onNotificationTap,
+  });
 
   final AppController controller;
+  final VoidCallback? onNotificationTap;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();

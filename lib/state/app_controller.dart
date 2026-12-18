@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/services/notification_service.dart';
 import '../core/utils/content_filter.dart';
 import '../core/utils/error_message.dart';
 import '../core/utils/formatters.dart';
@@ -32,6 +33,9 @@ class AppController extends ChangeNotifier {
 
   RealtimeChannel? _channel;
   Timer? _debounce;
+  bool _hasInitialSnapshot = false;
+  final Map<String, ({String paymentStatus, String fulfillmentStatus})>
+  _knownOrderStates = {};
 
   // --- Computed metrics untuk Beranda, Order, & AssistiveTouch AI ---
 
@@ -131,17 +135,61 @@ class AppController extends ChangeNotifier {
         authRepo.fetchProfile(),
       ]);
       products = results[0] as List<Product>;
-      orders = results[1] as List<OrderRecord>;
+      final nextOrders = results[1] as List<OrderRecord>;
       approvals = results[2] as List<HitlApproval>;
       restockAlerts = results[3] as List<RestockAlert>;
       settings = results[4] as SellerSettings;
       profile = results[5] as SellerProfile?;
+      _emitOrderNotifications(nextOrders);
+      orders = nextOrders;
       errorMessage = null;
     } catch (e) {
       errorMessage = friendlyError(e);
     } finally {
       isLoading = false;
       notifyListeners();
+    }
+  }
+
+  void _emitOrderNotifications(List<OrderRecord> nextOrders) {
+    if (!_hasInitialSnapshot) {
+      for (final o in nextOrders) {
+        _knownOrderStates[o.id] = (
+          paymentStatus: o.paymentStatus,
+          fulfillmentStatus: o.fulfillmentStatus,
+        );
+      }
+      _hasInitialSnapshot = true;
+      return;
+    }
+
+    for (final o in nextOrders) {
+      final prev = _knownOrderStates[o.id];
+      if (prev == null) {
+        NotificationService.show(
+          title: 'Order Masuk ${o.orderCode}',
+          body:
+              '${o.customerName} (${o.paymentMethod}) • ${formatRupiah(o.totalAmount)}',
+        );
+      } else {
+        if (prev.paymentStatus != o.paymentStatus && o.isPaid) {
+          NotificationService.show(
+            title: 'Order ${o.orderCode} Diterima (Lunas)',
+            body: '${o.customerName} • ${o.itemsSummary}',
+          );
+        }
+        if (prev.fulfillmentStatus != o.fulfillmentStatus &&
+            o.normalizedStatus == 'Selesai') {
+          NotificationService.show(
+            title: 'Order ${o.orderCode} Selesai',
+            body: 'Pesanan ${o.customerName} telah selesai diproses.',
+          );
+        }
+      }
+      _knownOrderStates[o.id] = (
+        paymentStatus: o.paymentStatus,
+        fulfillmentStatus: o.fulfillmentStatus,
+      );
     }
   }
 

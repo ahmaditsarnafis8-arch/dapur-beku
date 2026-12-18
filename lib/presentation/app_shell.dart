@@ -14,6 +14,7 @@ import 'screens/stok_screen.dart';
 import 'widgets/app_chrome.dart';
 import 'widgets/draggable_assistive_button.dart';
 import 'widgets/notification_center_sheet.dart';
+import 'widgets/notifications_sheet.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -73,6 +74,9 @@ class _AppShellState extends State<AppShell> {
 
   void _setTab(int i) => setState(() => _index = i);
 
+  void _openNotifications() =>
+      showNotificationsSheet(context, widget.controller, _setTab);
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -87,12 +91,32 @@ class _AppShellState extends State<AppShell> {
         }
 
         final pages = [
-          BerandaScreen(controller: widget.controller, onNavigateTab: _setTab),
-          StokScreen(controller: widget.controller),
-          SettingsScreen(controller: widget.controller),
-          OrderScreen(controller: widget.controller),
-          JadwalScreen(controller: widget.controller),
+          BerandaScreen(
+            controller: widget.controller,
+            onNavigateTab: _setTab,
+            onNotificationTap: _openNotifications,
+          ),
+          StokScreen(
+            controller: widget.controller,
+            onNotificationTap: _openNotifications,
+          ),
+          SettingsScreen(
+            controller: widget.controller,
+            onNotificationTap: _openNotifications,
+          ),
+          OrderScreen(
+            controller: widget.controller,
+            onNotificationTap: _openNotifications,
+          ),
+          JadwalScreen(
+            controller: widget.controller,
+            onNotificationTap: _openNotifications,
+          ),
         ];
+
+        final showOrb =
+            widget.controller.settings.stockAlertEnabled ||
+            widget.controller.settings.overOrderAlertEnabled;
 
         return Scaffold(
           body: NotificationScope(
@@ -101,8 +125,7 @@ class _AppShellState extends State<AppShell> {
             child: Stack(
               children: [
                 IndexedStack(index: _index, children: pages),
-                if (widget.controller.settings.stockAlertEnabled ||
-                    widget.controller.settings.overOrderAlertEnabled)
+                if (showOrb)
                   Positioned.fill(
                     child: DraggableAssistiveButton(
                       controller: widget.controller,

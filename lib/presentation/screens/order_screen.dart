@@ -11,9 +11,14 @@ import '../widgets/app_chrome.dart';
 import '../widgets/payment_widgets.dart';
 
 class OrderScreen extends StatefulWidget {
-  const OrderScreen({super.key, required this.controller});
+  const OrderScreen({
+    super.key,
+    required this.controller,
+    this.onNotificationTap,
+  });
 
   final AppController controller;
+  final VoidCallback? onNotificationTap;
 
   @override
   State<OrderScreen> createState() => _OrderScreenState();
@@ -245,7 +250,7 @@ class _OrderCard extends StatelessWidget {
                       style: AppText.titleMd(),
                     ),
                     Text(
-                      '${order.orderCode} • ${order.paymentStatus}',
+                      '${order.orderCode} • ${order.paymentMethod} • ${order.paymentStatus}',
                       style: AppText.labelSm(
                         color: order.isPaid
                             ? AppColors.success

@@ -24,6 +24,27 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate Android platform files
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create --platforms=android --org com.dapurbeku --project-name dapur_beku .
+            rm -f test/widget_test.dart
+          fi
+
+      - name: Configure Android permissions and desugaring
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$MANIFEST"
+          fi
+          if ! grep -q "android.permission.POST_NOTIFICATIONS" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$MANIFEST"
+          fi
+          GRADLE="android/app/build.gradle.kts"
+          if [ -f "$GRADLE" ] && ! grep -q "isCoreLibraryDesugaringEnabled" "$GRADLE"; then
+            sed -i 's|compileOptions {|compileOptions {\n        isCoreLibraryDesugaringEnabled = true|' "$GRADLE"
+            printf '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")\n}\n' >> "$GRADLE"
+          fi
       - name: Install dependencies
         run: flutter pub get
 

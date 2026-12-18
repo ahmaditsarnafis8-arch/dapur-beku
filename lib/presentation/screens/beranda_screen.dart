@@ -16,10 +16,12 @@ class BerandaScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onNavigateTab,
+    this.onNotificationTap,
   });
 
   final AppController controller;
   final ValueChanged<int> onNavigateTab;
+  final VoidCallback? onNotificationTap;
 
   @override
   Widget build(BuildContext context) {

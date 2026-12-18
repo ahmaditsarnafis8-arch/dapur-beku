@@ -10,9 +10,14 @@ import '../widgets/app_chrome.dart';
 import '../widgets/payment_widgets.dart';
 
 class JadwalScreen extends StatefulWidget {
-  const JadwalScreen({super.key, required this.controller});
+  const JadwalScreen({
+    super.key,
+    required this.controller,
+    this.onNotificationTap,
+  });
 
   final AppController controller;
+  final VoidCallback? onNotificationTap;
 
   @override
   State<JadwalScreen> createState() => _JadwalScreenState();
