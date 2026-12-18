@@ -38,6 +38,7 @@ class OrderRecord {
     required this.deliveryNotes,
     required this.scheduledDate,
     required this.scheduledTime,
+    required this.paymentMethod,
     required this.paymentStatus,
     required this.fulfillmentStatus,
     required this.createdAt,
@@ -53,12 +54,14 @@ class OrderRecord {
   final String deliveryNotes;
   final DateTime scheduledDate;
   final String scheduledTime;
+  final String paymentMethod;
   final String paymentStatus;
   final String fulfillmentStatus;
   final DateTime createdAt;
 
   String get itemsSummary => items.map((e) => e.shortLabel).join(', ');
 
+  bool get isCash => paymentMethod.toLowerCase() == 'cash';
   bool get isPaid => paymentStatus.toLowerCase() == 'lunas';
   bool get isCancelled => paymentStatus.toLowerCase() == 'dibatalkan';
 
@@ -93,6 +96,7 @@ class OrderRecord {
           DateTime.tryParse(map['scheduled_date']?.toString() ?? '') ??
           DateTime.now(),
       scheduledTime: map['scheduled_time'] as String? ?? '',
+      paymentMethod: map['payment_method'] as String? ?? 'Transfer',
       paymentStatus: map['payment_status'] as String? ?? 'Menunggu Bayar',
       fulfillmentStatus: map['fulfillment_status'] as String? ?? 'Diproses',
       createdAt:

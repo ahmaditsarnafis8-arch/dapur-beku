@@ -14,10 +14,12 @@ class BerandaScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onNavigateTab,
+    this.onNotificationTap,
   });
 
   final AppController controller;
   final ValueChanged<int> onNavigateTab;
+  final VoidCallback? onNotificationTap;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +36,7 @@ class BerandaScreen extends StatelessWidget {
           FrostHeader(
             storeName: controller.settings.storeName,
             hasUnreadAlert: approvals.isNotEmpty || attention.isNotEmpty,
-            onNotificationTap: () => onNavigateTab(3),
+            onNotificationTap: onNotificationTap ?? () => onNavigateTab(3),
             bottomChild: _SummaryCard(controller: controller),
           ),
           Padding(
@@ -467,7 +469,23 @@ class _HitlCard extends StatelessWidget {
             children: [
               Expanded(
                 child: FilledButton.icon(
+                  style: approval.isMatch
+                      ? null
+                      : FilledButton.styleFrom(
+                          backgroundColor: AppColors.surfaceHigh,
+                          foregroundColor: AppColors.onSurfaceVariant,
+                        ),
                   onPressed: () async {
+                    if (!approval.isMatch) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Nominal kurang (terbaca ${formatRupiah(approval.detectedAmount)} dari ${formatRupiah(approval.expectedAmount)}). Tidak dapat di-approve!',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
                     final err = await controller.approveHitlOnly(approval);
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -480,7 +498,7 @@ class _HitlCard extends StatelessWidget {
                     );
                   },
                   icon: const Icon(Icons.check_circle_outline, size: 18),
-                  label: const Text('Terima'),
+                  label: Text(approval.isMatch ? 'Terima' : 'Nominal Kurang'),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),

@@ -44,17 +44,21 @@ class FrostHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
+              Material(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: const Icon(
-                  Icons.ac_unit,
-                  color: AppColors.onPrimary,
-                  size: 22,
+                  onTap: () => _showAboutUsDialog(context),
+                  child: const SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(
+                      Icons.ac_unit,
+                      color: AppColors.onPrimary,
+                      size: 22,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -118,6 +122,59 @@ class FrostHeader extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             bottomChild!,
           ],
+        ],
+      ),
+    );
+  }
+
+  void _showAboutUsDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: const Icon(
+                Icons.ac_unit,
+                color: AppColors.onPrimary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            const Text('Tentang Dapur Beku'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Dapur Beku Seller App',
+              style: AppText.titleMd(color: AppColors.primary),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Versi 1.0.0 • Agentic UMKM Frozen Food',
+              style: AppText.labelMd(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Aplikasi asisten pintar untuk membantu penjual frozen food mengelola stok freezer secara real-time, menerima rekap pesanan otomatis dari WhatsApp, memverifikasi bukti transfer dengan AI Vision, dan mengatur jadwal kirim serta restock.',
+              style: AppText.bodyMd(color: AppColors.onSurface),
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
         ],
       ),
     );

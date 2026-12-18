@@ -10,9 +10,14 @@ import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 
 class OrderScreen extends StatefulWidget {
-  const OrderScreen({super.key, required this.controller});
+  const OrderScreen({
+    super.key,
+    required this.controller,
+    this.onNotificationTap,
+  });
 
   final AppController controller;
+  final VoidCallback? onNotificationTap;
 
   @override
   State<OrderScreen> createState() => _OrderScreenState();
@@ -51,6 +56,7 @@ class _OrderScreenState extends State<OrderScreen> {
           FrostHeader(
             storeName: widget.controller.settings.storeName,
             hasUnreadAlert: widget.controller.pendingApprovals.isNotEmpty,
+            onNotificationTap: widget.onNotificationTap,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -239,7 +245,7 @@ class _OrderCard extends StatelessWidget {
                       style: AppText.titleMd(),
                     ),
                     Text(
-                      '${order.orderCode} • ${order.paymentStatus}',
+                      '${order.orderCode} • ${order.paymentMethod} • ${order.paymentStatus}',
                       style: AppText.labelSm(
                         color: order.isPaid
                             ? AppColors.success
@@ -296,61 +302,114 @@ class _OrderCard extends StatelessWidget {
           ),
           if (status != 'Selesai') ...[
             const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                if (status == 'Dikemas')
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () async {
-                        final err = await controller.approveOrder(order);
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              err ??
-                                  'Order ${order.orderCode} disetujui & siap kirim.',
-                            ),
+            Builder(
+              builder: (context) {
+                final isAmountShort =
+                    !order.isCash &&
+                    !order.isPaid &&
+                    approval != null &&
+                    !approval!.isMatch;
+                return Row(
+                  children: [
+                    if (status == 'Dikemas')
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: isAmountShort
+                              ? FilledButton.styleFrom(
+                                  backgroundColor: AppColors.surfaceHigh,
+                                  foregroundColor: AppColors.onSurfaceVariant,
+                                )
+                              : null,
+                          onPressed: () async {
+                            if (isAmountShort) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Nominal transfer kurang (terbaca ${formatRupiah(approval!.detectedAmount)} dari ${formatRupiah(approval!.expectedAmount)}). Tidak dapat di-approve!',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+                            final err = await controller.approveOrder(order);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  err ??
+                                      'Order ${order.orderCode} disetujui & siap kirim.',
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.check_circle_outline,
+                            size: 18,
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.check_circle_outline, size: 18),
-                      label: Text(
-                        order.isPaid ? 'Tandai Siap Kirim' : 'Approve',
+                          label: Text(
+                            isAmountShort
+                                ? 'Nominal Kurang'
+                                : (order.isPaid
+                                      ? 'Tandai Siap Kirim'
+                                      : 'Approve'),
+                          ),
+                        ),
+                      )
+                    else if (status == 'Siap Kirim')
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () async {
+                            final err = await controller.advanceOrderStatus(
+                              order.id,
+                              'Selesai',
+                            );
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  err ?? 'Order ${order.orderCode} selesai.',
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.done_all, size: 18),
+                          label: const Text('Tandai Selesai'),
+                        ),
                       ),
-                    ),
-                  )
-                else if (status == 'Siap Kirim')
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () async {
-                        final err = await controller.advanceOrderStatus(
-                          order.id,
-                          'Selesai',
-                        );
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              err ?? 'Order ${order.orderCode} selesai.',
+                    if (isAmountShort) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      OutlinedButton(
+                        onPressed: () async {
+                          final err = await controller.rejectHitl(
+                            approval!,
+                            'Nominal transfer kurang',
+                          );
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                err ??
+                                    'Bukti transfer ${order.orderCode} ditolak.',
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.done_all, size: 18),
-                      label: const Text('Tandai Selesai'),
-                    ),
-                  ),
-                if (approval?.proofImageUrl != null &&
-                    approval!.proofImageUrl!.isNotEmpty) ...[
-                  const SizedBox(width: AppSpacing.sm),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        _showProofDialog(context, approval!.proofImageUrl!),
-                    icon: const Icon(Icons.receipt_outlined, size: 18),
-                    label: const Text('Bukti'),
-                  ),
-                ],
-              ],
+                          );
+                        },
+                        child: const Text('Tolak'),
+                      ),
+                    ],
+                    if (approval?.proofImageUrl != null &&
+                        approval!.proofImageUrl!.isNotEmpty) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            _showProofDialog(context, approval!.proofImageUrl!),
+                        icon: const Icon(Icons.receipt_outlined, size: 18),
+                        label: const Text('Bukti'),
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
           ],
         ],

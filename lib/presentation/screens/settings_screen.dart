@@ -4,14 +4,20 @@ import 'package:flutter/services.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/content_guard.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.controller});
+  const SettingsScreen({
+    super.key,
+    required this.controller,
+    this.onNotificationTap,
+  });
 
   final AppController controller;
+  final VoidCallback? onNotificationTap;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -72,6 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           FrostHeader(
             storeName: s.storeName,
             hasUnreadAlert: widget.controller.pendingApprovals.isNotEmpty,
+            onNotificationTap: widget.onNotificationTap,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -314,6 +321,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onPressed: _savingPersona
                               ? null
                               : () async {
+                                  final guardErr = ContentGuard.validatePersona(
+                                    _personaCtrl.text,
+                                  );
+                                  if (guardErr != null) {
+                                    _snack(guardErr);
+                                    return;
+                                  }
                                   setState(() => _savingPersona = true);
                                   final err = await widget.controller
                                       .updateSettings({
@@ -460,7 +474,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ? (s.hasShopeePayAuto
                                         ? 'QRIS Aktif • Cek Mutasi ShopeePay Aktif'
                                         : 'QRIS Dinamis Aktif (cek via bukti foto)')
-                                  : 'Belum diatur — transfer manual tetap aktif',
+                                  : 'Belum diatur, transfer manual tetap aktif',
                               style: AppText.bodyMd(),
                             ),
                           ],
@@ -732,7 +746,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Opsional — kosongkan jika pakai QRIS bank lain atau verifikasi via foto bukti bayar.',
+                'Opsional, kosongkan jika pakai QRIS bank lain atau verifikasi via foto bukti bayar.',
                 style: AppText.bodyMd(),
               ),
               const SizedBox(height: AppSpacing.md),

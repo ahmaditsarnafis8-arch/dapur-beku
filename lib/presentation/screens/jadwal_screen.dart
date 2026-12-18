@@ -9,9 +9,14 @@ import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 
 class JadwalScreen extends StatefulWidget {
-  const JadwalScreen({super.key, required this.controller});
+  const JadwalScreen({
+    super.key,
+    required this.controller,
+    this.onNotificationTap,
+  });
 
   final AppController controller;
+  final VoidCallback? onNotificationTap;
 
   @override
   State<JadwalScreen> createState() => _JadwalScreenState();
@@ -37,6 +42,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
           FrostHeader(
             storeName: widget.controller.settings.storeName,
             hasUnreadAlert: restocks.isNotEmpty,
+            onNotificationTap: widget.onNotificationTap,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(

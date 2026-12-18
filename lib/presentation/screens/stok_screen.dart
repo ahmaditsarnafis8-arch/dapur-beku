@@ -9,9 +9,14 @@ import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 
 class StokScreen extends StatefulWidget {
-  const StokScreen({super.key, required this.controller});
+  const StokScreen({
+    super.key,
+    required this.controller,
+    this.onNotificationTap,
+  });
 
   final AppController controller;
+  final VoidCallback? onNotificationTap;
 
   @override
   State<StokScreen> createState() => _StokScreenState();
@@ -59,6 +64,7 @@ class _StokScreenState extends State<StokScreen> {
           FrostHeader(
             storeName: widget.controller.settings.storeName,
             hasUnreadAlert: widget.controller.attentionProducts.isNotEmpty,
+            onNotificationTap: widget.onNotificationTap,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
