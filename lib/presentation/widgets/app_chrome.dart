@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
+import 'about_sheet.dart';
 
 /// Header Frost-Navy atas yang konsisten di semua 5 tab utama (parity Stitch).
 class FrostHeader extends StatelessWidget {
@@ -44,18 +45,10 @@ class FrostHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: const Icon(
-                  Icons.ac_unit,
-                  color: AppColors.onPrimary,
-                  size: 22,
-                ),
+              const FrostLogoButton(
+                size: 40,
+                iconSize: 22,
+                borderRadius: AppRadius.md,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(

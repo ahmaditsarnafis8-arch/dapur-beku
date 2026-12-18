@@ -5,6 +5,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/error_message.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../widgets/about_sheet.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.authRepo});
@@ -97,19 +98,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Brand header
-                  Center(
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      child: const Icon(
-                        Icons.ac_unit,
-                        color: AppColors.onPrimary,
-                        size: 34,
-                      ),
+                  const Center(
+                    child: FrostLogoButton(
+                      size: 64,
+                      iconSize: 34,
+                      borderRadius: AppRadius.lg,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
