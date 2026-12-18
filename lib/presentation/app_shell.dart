@@ -6,8 +6,8 @@ import 'screens/jadwal_screen.dart';
 import 'screens/order_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stok_screen.dart';
-import 'widgets/ai_assistive_button.dart';
 import 'widgets/app_chrome.dart';
+import 'widgets/draggable_assistive_button.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.controller});
@@ -56,10 +56,8 @@ class _AppShellState extends State<AppShell> {
               IndexedStack(index: _index, children: pages),
               if (widget.controller.settings.stockAlertEnabled ||
                   widget.controller.settings.overOrderAlertEnabled)
-                Positioned(
-                  right: 16,
-                  bottom: 96 + MediaQuery.paddingOf(context).bottom,
-                  child: AiAssistiveButton(
+                Positioned.fill(
+                  child: DraggableAssistiveButton(
                     controller: widget.controller,
                     onNavigateTab: _setTab,
                   ),
