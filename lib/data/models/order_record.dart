@@ -1,3 +1,25 @@
+enum PaymentMethod {
+  cash,
+  transfer;
+
+  String get dbValue => switch (this) {
+    PaymentMethod.cash => 'cash',
+    PaymentMethod.transfer => 'transfer',
+  };
+
+  String get label => switch (this) {
+    PaymentMethod.cash => 'Cash',
+    PaymentMethod.transfer => 'Transfer',
+  };
+
+  static PaymentMethod fromString(String? raw) {
+    if (raw != null && raw.trim().toLowerCase() == 'cash') {
+      return PaymentMethod.cash;
+    }
+    return PaymentMethod.transfer;
+  }
+}
+
 class OrderItem {
   const OrderItem({
     required this.productId,
@@ -41,6 +63,7 @@ class OrderRecord {
     required this.paymentStatus,
     required this.fulfillmentStatus,
     required this.createdAt,
+    this.paymentMethod = PaymentMethod.transfer,
   });
 
   final String id;
@@ -56,10 +79,15 @@ class OrderRecord {
   final String paymentStatus;
   final String fulfillmentStatus;
   final DateTime createdAt;
+  final PaymentMethod paymentMethod;
 
   String get itemsSummary => items.map((e) => e.shortLabel).join(', ');
 
+  bool get isCash => paymentMethod == PaymentMethod.cash;
   bool get isPaid => paymentStatus.toLowerCase() == 'lunas';
+  bool get isCashOnDelivery =>
+      isCash && paymentStatus.toLowerCase() == 'bayar di tempat';
+  bool get isConfirmed => isPaid || isCashOnDelivery;
   bool get isCancelled => paymentStatus.toLowerCase() == 'dibatalkan';
 
   /// Normalisasi status UI: Diproses / Dikemas -> 'Dikemas'
@@ -98,6 +126,9 @@ class OrderRecord {
       createdAt:
           DateTime.tryParse(map['created_at']?.toString() ?? '') ??
           DateTime.now(),
+      paymentMethod: PaymentMethod.fromString(
+        map['payment_method']?.toString(),
+      ),
     );
   }
 }

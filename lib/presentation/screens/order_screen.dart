@@ -8,6 +8,7 @@ import '../../data/models/hitl_approval.dart';
 import '../../data/models/order_record.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
+import '../widgets/payment_widgets.dart';
 
 class OrderScreen extends StatefulWidget {
   const OrderScreen({super.key, required this.controller});
@@ -154,7 +155,9 @@ class _OrderScreenState extends State<OrderScreen> {
                   for (final order in filtered) ...[
                     _OrderCard(
                       order: order,
-                      approval: widget.controller.pendingApprovalForOrder(
+                      pendingApproval: widget.controller
+                          .pendingApprovalForOrder(order.id),
+                      latestApproval: widget.controller.latestApprovalForOrder(
                         order.id,
                       ),
                       controller: widget.controller,
@@ -207,12 +210,14 @@ class _Chip extends StatelessWidget {
 class _OrderCard extends StatelessWidget {
   const _OrderCard({
     required this.order,
-    required this.approval,
+    required this.pendingApproval,
+    required this.latestApproval,
     required this.controller,
   });
 
   final OrderRecord order;
-  final HitlApproval? approval;
+  final HitlApproval? pendingApproval;
+  final HitlApproval? latestApproval;
   final AppController controller;
 
   @override
@@ -223,12 +228,14 @@ class _OrderCard extends StatelessWidget {
       'Selesai' => (Icons.done_all, BadgeTone.info),
       _ => (Icons.schedule, BadgeTone.warning),
     };
+    final displayApproval = pendingApproval ?? latestApproval;
 
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -243,31 +250,42 @@ class _OrderCard extends StatelessWidget {
                       style: AppText.labelSm(
                         color: order.isPaid
                             ? AppColors.success
-                            : AppColors.warning,
+                            : (order.isCashOnDelivery
+                                  ? AppColors.secondary
+                                  : AppColors.warning),
                       ),
                     ),
                   ],
                 ),
               ),
-              StatusPill(label: status, icon: icon, tone: tone),
+              const SizedBox(width: AppSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  StatusPill(label: status, icon: icon, tone: tone),
+                  const SizedBox(height: AppSpacing.xs),
+                  PaymentMethodPill(method: order.paymentMethod),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(order.itemsSummary, style: AppText.bodyMd()),
-          if (approval != null && approval!.aiNotes.isNotEmpty) ...[
+          if (displayApproval != null &&
+              displayApproval.aiNotes.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Container(
               padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
-                color: approval!.isMatch
+                color: displayApproval.isExactMatchFor(order.totalAmount)
                     ? AppColors.successContainer
                     : AppColors.errorContainer,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Text(
-                approval!.aiNotes,
+                displayApproval.aiNotes,
                 style: AppText.labelMd(
-                  color: approval!.isMatch
+                  color: displayApproval.isExactMatchFor(order.totalAmount)
                       ? AppColors.onSuccessContainer
                       : AppColors.onErrorContainer,
                 ),
@@ -299,26 +317,7 @@ class _OrderCard extends StatelessWidget {
             Row(
               children: [
                 if (status == 'Dikemas')
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () async {
-                        final err = await controller.approveOrder(order);
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              err ??
-                                  'Order ${order.orderCode} disetujui & siap kirim.',
-                            ),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.check_circle_outline, size: 18),
-                      label: Text(
-                        order.isPaid ? 'Tandai Siap Kirim' : 'Approve',
-                      ),
-                    ),
-                  )
+                  Expanded(child: _buildDikemasAction(context))
                 else if (status == 'Siap Kirim')
                   Expanded(
                     child: FilledButton.icon(
@@ -337,15 +336,21 @@ class _OrderCard extends StatelessWidget {
                         );
                       },
                       icon: const Icon(Icons.done_all, size: 18),
-                      label: const Text('Tandai Selesai'),
+                      label: Text(
+                        order.isCash
+                            ? 'Tandai Selesai (uang diterima)'
+                            : 'Tandai Selesai',
+                      ),
                     ),
                   ),
-                if (approval?.proofImageUrl != null &&
-                    approval!.proofImageUrl!.isNotEmpty) ...[
+                if (displayApproval?.proofImageUrl != null &&
+                    displayApproval!.proofImageUrl!.isNotEmpty) ...[
                   const SizedBox(width: AppSpacing.sm),
                   OutlinedButton.icon(
-                    onPressed: () =>
-                        _showProofDialog(context, approval!.proofImageUrl!),
+                    onPressed: () => _showProofDialog(
+                      context,
+                      displayApproval.proofImageUrl!,
+                    ),
                     icon: const Icon(Icons.receipt_outlined, size: 18),
                     label: const Text('Bukti'),
                   ),
@@ -355,6 +360,70 @@ class _OrderCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildDikemasAction(BuildContext context) {
+    if (order.isCash || order.isPaid) {
+      return FilledButton.icon(
+        onPressed: () async {
+          final err = await controller.approveOrder(order);
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                err ?? 'Order ${order.orderCode} ditandai siap kirim.',
+              ),
+            ),
+          );
+        },
+        icon: const Icon(Icons.check_circle_outline, size: 18),
+        label: const Text('Tandai Siap Kirim'),
+      );
+    }
+
+    final pending = pendingApproval;
+    if (pending != null && pending.isExactMatchFor(order.totalAmount)) {
+      return FilledButton.icon(
+        onPressed: () async {
+          final err = await controller.approveOrder(order);
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                err ?? 'Order ${order.orderCode} disetujui & siap kirim.',
+              ),
+            ),
+          );
+        },
+        icon: const Icon(Icons.check_circle_outline, size: 18),
+        label: const Text('Approve'),
+      );
+    }
+
+    final latest = latestApproval;
+    final String label;
+    final String reason;
+    if (latest == null) {
+      label = 'Menunggu bukti transfer';
+      reason = 'Belum ada bukti transfer dari pembeli.';
+    } else if (latest.detectedAmount > 0 &&
+        latest.detectedAmount < order.totalAmount) {
+      label = 'Nominal kurang';
+      reason = latest.rejectReasonOrSuggestedFor(order.totalAmount);
+    } else {
+      label = 'Nominal sesuai belum cocok';
+      final raw = latest.rejectReasonOrSuggestedFor(order.totalAmount);
+      reason = raw.isEmpty ? 'Nominal bukti transfer belum cocok.' : raw;
+    }
+
+    return DisabledTapButton(
+      label: label,
+      onTap: () {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(reason)));
+      },
     );
   }
 

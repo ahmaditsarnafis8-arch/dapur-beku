@@ -499,6 +499,68 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         const SizedBox(height: AppSpacing.sm),
                         Text(s.paymentInstruction, style: AppText.bodyMd()),
                       ],
+                      const SizedBox(height: AppSpacing.md),
+                      const Divider(),
+                      const SizedBox(height: AppSpacing.md),
+                      Text('Metode Pembayaran', style: AppText.labelLg()),
+                      const SizedBox(height: AppSpacing.xs),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('Terima Cash', style: AppText.labelLg()),
+                        subtitle: Text(
+                          'Order cash langsung diterima dan dibayar saat serah terima',
+                          style: AppText.bodyMd(),
+                        ),
+                        value: s.acceptCash,
+                        onChanged: (v) async {
+                          if (!v && !s.acceptTransfer) {
+                            _snack('Minimal satu metode pembayaran harus aktif.');
+                            return;
+                          }
+                          final err = await widget.controller
+                              .updatePaymentMethods(acceptCash: v);
+                          if (err != null) _snack(err);
+                        },
+                      ),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          'Terima Transfer',
+                          style: AppText.labelLg(),
+                        ),
+                        subtitle: Text(
+                          'Pembeli mengirim bukti transfer atau QRIS via WA',
+                          style: AppText.bodyMd(),
+                        ),
+                        value: s.acceptTransfer,
+                        onChanged: (v) async {
+                          if (!v && !s.acceptCash) {
+                            _snack('Minimal satu metode pembayaran harus aktif.');
+                            return;
+                          }
+                          final err = await widget.controller
+                              .updatePaymentMethods(acceptTransfer: v);
+                          if (err != null) _snack(err);
+                        },
+                      ),
+                      if (s.acceptTransfer)
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'Setujui otomatis jika nominal cocok',
+                            style: AppText.labelLg(),
+                          ),
+                          subtitle: Text(
+                            'Order transfer langsung lunas bila nominal bukti sama persis',
+                            style: AppText.bodyMd(),
+                          ),
+                          value: s.transferAutoApprove,
+                          onChanged: (v) async {
+                            final err = await widget.controller
+                                .updatePaymentMethods(transferAutoApprove: v);
+                            if (err != null) _snack(err);
+                          },
+                        ),
                     ],
                   ),
                 ),

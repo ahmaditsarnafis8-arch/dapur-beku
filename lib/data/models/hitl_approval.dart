@@ -1,3 +1,5 @@
+import '../../core/utils/formatters.dart';
+
 class HitlApproval {
   const HitlApproval({
     required this.id,
@@ -32,7 +34,37 @@ class HitlApproval {
   final DateTime createdAt;
 
   bool get isPending => approvalStatus.toLowerCase() == 'pending';
+  bool get isRejected => approvalStatus.toLowerCase() == 'rejected';
   bool get isMatch => statusCocok.toLowerCase() == 'cocok';
+
+  /// Selisih nominal terbaca terhadap total tagihan pada tabel orders.
+  /// Negatif berarti kurang, positif berarti lebih, nol berarti persis sama.
+  int amountDifferenceFor(int orderTotal) => detectedAmount - orderTotal;
+
+  int get amountDifference => amountDifferenceFor(expectedAmount);
+
+  bool isExactMatchFor(int orderTotal) =>
+      detectedAmount > 0 && detectedAmount == orderTotal;
+
+  bool get isExactMatch => isExactMatchFor(expectedAmount);
+
+  String mismatchReasonFor(int orderTotal) {
+    if (detectedAmount <= 0) return 'Nominal tidak terbaca';
+    final diff = orderTotal - detectedAmount;
+    if (diff > 0) return 'Nominal kurang ${formatRupiah(diff)}';
+    if (diff < 0) return 'Nominal lebih ${formatRupiah(-diff)}';
+    return '';
+  }
+
+  String get mismatchReason => mismatchReasonFor(expectedAmount);
+
+  String rejectReasonOrSuggestedFor(int orderTotal) {
+    if (rejectReason.trim().isNotEmpty) return rejectReason.trim();
+    return mismatchReasonFor(orderTotal);
+  }
+
+  String get rejectReasonOrSuggested =>
+      rejectReasonOrSuggestedFor(expectedAmount);
 
   factory HitlApproval.fromMap(Map<String, dynamic> map) {
     return HitlApproval(

@@ -54,7 +54,7 @@ class AppController extends ChangeNotifier {
     return activeOrders
         .where(
           (o) =>
-              o.isPaid &&
+              o.isConfirmed &&
               isSameDay(o.scheduledDate, now) &&
               o.normalizedStatus != 'Selesai',
         )
@@ -80,8 +80,22 @@ class AppController extends ChangeNotifier {
     return count;
   }
 
+  OrderRecord? orderById(String orderId) {
+    for (final o in orders) {
+      if (o.id == orderId) return o;
+    }
+    return null;
+  }
+
   HitlApproval? pendingApprovalForOrder(String orderId) {
     for (final a in pendingApprovals) {
+      if (a.orderId == orderId) return a;
+    }
+    return null;
+  }
+
+  HitlApproval? latestApprovalForOrder(String orderId) {
+    for (final a in approvals) {
       if (a.orderId == orderId) return a;
     }
     return null;
@@ -166,7 +180,7 @@ class AppController extends ChangeNotifier {
   Future<String?> approveOrder(OrderRecord order) async {
     try {
       final approval = pendingApprovalForOrder(order.id);
-      if (!order.isPaid) {
+      if (!order.isConfirmed) {
         await repo.approveOrderPayment(
           orderId: order.id,
           approvalId: approval?.id,
@@ -246,6 +260,30 @@ class AppController extends ChangeNotifier {
   Future<String?> updateSettings(Map<String, dynamic> fields) async {
     try {
       await repo.updateSettings(fields);
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> updatePaymentMethods({
+    bool? acceptCash,
+    bool? acceptTransfer,
+    bool? transferAutoApprove,
+  }) async {
+    final nextCash = acceptCash ?? settings.acceptCash;
+    final nextTransfer = acceptTransfer ?? settings.acceptTransfer;
+    if (!nextCash && !nextTransfer) {
+      return 'Minimal satu metode pembayaran harus aktif.';
+    }
+    try {
+      await repo.updateSettings({
+        if (acceptCash != null) 'accept_cash': acceptCash,
+        if (acceptTransfer != null) 'accept_transfer': acceptTransfer,
+        if (transferAutoApprove != null)
+          'transfer_auto_approve': transferAutoApprove,
+      });
       await refresh();
       return null;
     } catch (e) {

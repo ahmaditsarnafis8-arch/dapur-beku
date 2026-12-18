@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/models/order_record.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
+import '../widgets/payment_widgets.dart';
 
 class JadwalScreen extends StatefulWidget {
   const JadwalScreen({super.key, required this.controller});
@@ -24,7 +25,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
   Widget build(BuildContext context) {
     final scheduledOrders =
         widget.controller.activeOrders
-            .where((o) => o.isPaid && o.normalizedStatus != 'Selesai')
+            .where((o) => o.isConfirmed && o.normalizedStatus != 'Selesai')
             .toList()
           ..sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
     final restocks = widget.controller.restockAlerts;
@@ -274,10 +275,17 @@ class _DeliveryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              StatusPill(
-                label: order.normalizedStatus,
-                icon: isReady ? Icons.check_circle_outline : Icons.schedule,
-                tone: isReady ? BadgeTone.success : BadgeTone.warning,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  StatusPill(
+                    label: order.normalizedStatus,
+                    icon: isReady ? Icons.check_circle_outline : Icons.schedule,
+                    tone: isReady ? BadgeTone.success : BadgeTone.warning,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  PaymentMethodPill(method: order.paymentMethod),
+                ],
               ),
             ],
           ),
@@ -308,7 +316,11 @@ class _DeliveryCard extends StatelessWidget {
                         ),
                       );
                     },
-                    child: const Text('Tandai Terkirim'),
+                    child: Text(
+                      order.isCash
+                          ? 'Tandai Selesai (uang diterima)'
+                          : 'Tandai Terkirim',
+                    ),
                   )
                 : FilledButton.tonal(
                     style: FilledButton.styleFrom(

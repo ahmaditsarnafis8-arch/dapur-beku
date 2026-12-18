@@ -5,9 +5,11 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/hitl_approval.dart';
+import '../../data/models/order_record.dart';
 import '../../data/models/product.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
+import '../widgets/payment_widgets.dart';
 
 class BerandaScreen extends StatelessWidget {
   const BerandaScreen({
@@ -411,6 +413,15 @@ class _HitlCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final order = controller.orderById(approval.orderId);
+    final orderTotal = order?.totalAmount ?? approval.expectedAmount;
+    final canApprove = approval.isExactMatchFor(orderTotal);
+    final disabledLabel =
+        approval.detectedAmount > 0 && approval.detectedAmount < orderTotal
+        ? 'Nominal kurang'
+        : 'Nominal sesuai belum cocok';
+    final disabledReason = approval.rejectReasonOrSuggestedFor(orderTotal);
+
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -423,12 +434,22 @@ class _HitlCard extends StatelessWidget {
                   style: AppText.titleMd(),
                 ),
               ),
-              StatusPill(
-                label: approval.statusCocok,
-                icon: approval.isMatch
-                    ? Icons.verified_outlined
-                    : Icons.warning_amber_rounded,
-                tone: approval.isMatch ? BadgeTone.success : BadgeTone.error,
+              const SizedBox(width: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  PaymentMethodPill(
+                    method: order?.paymentMethod ?? PaymentMethod.transfer,
+                  ),
+                  StatusPill(
+                    label: approval.statusCocok,
+                    icon: canApprove
+                        ? Icons.verified_outlined
+                        : Icons.warning_amber_rounded,
+                    tone: canApprove ? BadgeTone.success : BadgeTone.error,
+                  ),
+                ],
               ),
             ],
           ),
@@ -439,7 +460,7 @@ class _HitlCard extends StatelessWidget {
             Text(
               approval.aiNotes,
               style: AppText.labelMd(
-                color: approval.isMatch
+                color: canApprove
                     ? AppColors.onSuccessContainer
                     : AppColors.onErrorContainer,
               ),
@@ -450,7 +471,7 @@ class _HitlCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Tagihan ${formatRupiah(approval.expectedAmount)}',
+                'Tagihan ${formatRupiah(orderTotal)}',
                 style: AppText.monoMd(),
               ),
               Text(
@@ -466,26 +487,43 @@ class _HitlCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: FilledButton.icon(
-                  onPressed: () async {
-                    final err = await controller.approveHitlOnly(approval);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          err ??
-                              'Pembayaran ${approval.orderCode} disetujui (LUNAS).',
-                        ),
+                child: canApprove
+                    ? FilledButton.icon(
+                        onPressed: () async {
+                          final err = await controller.approveHitlOnly(
+                            approval,
+                          );
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                err ??
+                                    'Pembayaran ${approval.orderCode} disetujui (LUNAS).',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.check_circle_outline, size: 18),
+                        label: const Text('Terima'),
+                      )
+                    : DisabledTapButton(
+                        label: disabledLabel,
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                disabledReason.isEmpty
+                                    ? 'Nominal transfer belum cocok.'
+                                    : disabledReason,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.check_circle_outline, size: 18),
-                  label: const Text('Terima'),
-                ),
               ),
               const SizedBox(width: AppSpacing.sm),
               OutlinedButton(
-                onPressed: () => _showRejectDialog(context),
+                onPressed: () => _showRejectDialog(context, orderTotal),
                 child: const Text('Tolak'),
               ),
             ],
@@ -495,8 +533,10 @@ class _HitlCard extends StatelessWidget {
     );
   }
 
-  Future<void> _showRejectDialog(BuildContext context) async {
-    final reasonCtrl = TextEditingController();
+  Future<void> _showRejectDialog(BuildContext context, int orderTotal) async {
+    final reasonCtrl = TextEditingController(
+      text: approval.rejectReasonOrSuggestedFor(orderTotal),
+    );
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -505,7 +545,7 @@ class _HitlCard extends StatelessWidget {
           controller: reasonCtrl,
           decoration: const InputDecoration(
             labelText: 'Alasan penolakan',
-            hintText: 'Contoh: Nominal kurang Rp5.000',
+            hintText: 'Contoh: Nominal kurang Rp 5.000',
           ),
         ),
         actions: [
