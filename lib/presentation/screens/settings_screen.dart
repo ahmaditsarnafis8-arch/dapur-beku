@@ -460,7 +460,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ? (s.hasShopeePayAuto
                                         ? 'QRIS Aktif • Cek Mutasi ShopeePay Aktif'
                                         : 'QRIS Dinamis Aktif (cek via bukti foto)')
-                                  : 'Belum diatur — transfer manual tetap aktif',
+                                  : 'Belum diatur. Transfer manual tetap aktif',
                               style: AppText.bodyMd(),
                             ),
                           ],
@@ -721,7 +721,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Auto-Cek Mutasi ShopeePay', style: AppText.titleMd()),
+                  Text('Auto Cek Mutasi ShopeePay', style: AppText.titleMd()),
                   if (s.hasShopeePayAuto)
                     const StatusPill(
                       label: 'Aktif',
@@ -732,7 +732,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Opsional — kosongkan jika pakai QRIS bank lain atau verifikasi via foto bukti bayar.',
+                'Opsional. Kosongkan jika pakai QRIS bank lain atau verifikasi via foto bukti bayar.',
                 style: AppText.bodyMd(),
               ),
               const SizedBox(height: AppSpacing.md),
