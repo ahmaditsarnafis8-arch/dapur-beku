@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../data/models/order_record.dart';
 import 'app_chrome.dart';
 
@@ -43,10 +43,11 @@ class DisabledTapButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return FilledButton.icon(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.surfaceContainer,
-        foregroundColor: AppColors.outline,
+        backgroundColor: palette.surfaceContainer,
+        foregroundColor: palette.outline,
         elevation: 0,
       ),
       onPressed: onTap,

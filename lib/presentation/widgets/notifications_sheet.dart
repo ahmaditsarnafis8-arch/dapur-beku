@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
@@ -16,6 +16,7 @@ void showNotificationsSheet(
     context: context,
     isScrollControlled: true,
     builder: (ctx) {
+      final palette = ctx.palette;
       final approvals = controller.pendingApprovals;
       final recentOrders = controller.activeOrders.take(5).toList();
       final attention = controller.attentionProducts;
@@ -37,7 +38,7 @@ void showNotificationsSheet(
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Pusat Notifikasi', style: AppText.headlineMd()),
+                Text('Pusat Notifikasi', style: AppText.headlineMd(ctx)),
                 TextButton(
                   onPressed: () {
                     controller.refresh();
@@ -52,13 +53,14 @@ void showNotificationsSheet(
               const EmptyStateCard(
                 icon: Icons.notifications_none,
                 title: 'Belum ada notifikasi',
-                subtitle: 'Info order masuk, bukti transfer, dan stok menipis akan tampil di sini.',
+                subtitle:
+                    'Info order masuk, bukti transfer, dan stok menipis akan tampil di sini.',
               ),
 
             if (approvals.isNotEmpty) ...[
               Text(
                 'Konfirmasi Pembayaran (${approvals.length})',
-                style: AppText.labelLg(color: AppColors.primary),
+                style: AppText.labelLg(ctx, color: palette.primary),
               ),
               const SizedBox(height: AppSpacing.sm),
               for (final a in approvals) ...[
@@ -68,8 +70,8 @@ void showNotificationsSheet(
                     vertical: 4,
                   ),
                   tileColor: a.isMatch
-                      ? AppColors.successContainer.withValues(alpha: 0.45)
-                      : AppColors.errorContainer.withValues(alpha: 0.55),
+                      ? palette.successContainer.withValues(alpha: 0.45)
+                      : palette.errorContainer.withValues(alpha: 0.55),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
@@ -77,13 +79,13 @@ void showNotificationsSheet(
                     a.isMatch
                         ? Icons.verified_outlined
                         : Icons.warning_amber_rounded,
-                    color: a.isMatch ? AppColors.success : AppColors.error,
+                    color: a.isMatch ? palette.success : palette.error,
                   ),
                   title: Text(
                     '${a.orderCode} • ${a.customerName}',
-                    style: AppText.titleMd(),
+                    style: AppText.titleMd(ctx),
                   ),
-                  subtitle: Text(a.aiNotes, style: AppText.bodyMd()),
+                  subtitle: Text(a.aiNotes, style: AppText.bodyMd(ctx)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -98,7 +100,7 @@ void showNotificationsSheet(
             if (recentOrders.isNotEmpty) ...[
               Text(
                 'Aktivitas Order Terbaru',
-                style: AppText.labelLg(color: AppColors.primary),
+                style: AppText.labelLg(ctx, color: palette.primary),
               ),
               const SizedBox(height: AppSpacing.sm),
               for (final o in recentOrders) ...[
@@ -107,22 +109,22 @@ void showNotificationsSheet(
                     horizontal: AppSpacing.md,
                     vertical: 2,
                   ),
-                  tileColor: AppColors.surfaceLowest,
+                  tileColor: palette.surfaceLowest,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    side: const BorderSide(color: AppColors.outlineVariant),
+                    side: BorderSide(color: palette.outlineVariant),
                   ),
                   leading: Icon(
                     o.isPaid ? Icons.check_circle_outline : Icons.schedule,
-                    color: o.isPaid ? AppColors.success : AppColors.warning,
+                    color: o.isPaid ? palette.success : palette.warning,
                   ),
                   title: Text(
                     '${o.orderCode} • ${o.customerName}',
-                    style: AppText.labelLg(),
+                    style: AppText.labelLg(ctx),
                   ),
                   subtitle: Text(
                     '${o.paymentMethod} • ${o.paymentStatus} • ${o.normalizedStatus} • ${formatRupiah(o.totalAmount)}',
-                    style: AppText.bodyMd(),
+                    style: AppText.bodyMd(ctx),
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
@@ -138,7 +140,7 @@ void showNotificationsSheet(
             if (attention.isNotEmpty) ...[
               Text(
                 'Peringatan Stok (${attention.length})',
-                style: AppText.labelLg(color: AppColors.primary),
+                style: AppText.labelLg(ctx, color: palette.primary),
               ),
               const SizedBox(height: AppSpacing.sm),
               for (final p in attention.take(4)) ...[
@@ -147,23 +149,21 @@ void showNotificationsSheet(
                     horizontal: AppSpacing.md,
                     vertical: 2,
                   ),
-                  tileColor: AppColors.surfaceLowest,
+                  tileColor: palette.surfaceLowest,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
-                    side: const BorderSide(color: AppColors.outlineVariant),
+                    side: BorderSide(color: palette.outlineVariant),
                   ),
                   leading: Icon(
                     p.readyStock <= 0
                         ? Icons.error_outline
                         : Icons.warning_amber_rounded,
-                    color: p.readyStock <= 0
-                        ? AppColors.error
-                        : AppColors.warning,
+                    color: p.readyStock <= 0 ? palette.error : palette.warning,
                   ),
-                  title: Text(p.nama, style: AppText.labelLg()),
+                  title: Text(p.nama, style: AppText.labelLg(ctx)),
                   subtitle: Text(
                     'Sisa siap jual: ${p.readyStock} ${p.satuan}',
-                    style: AppText.bodyMd(),
+                    style: AppText.bodyMd(ctx),
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {

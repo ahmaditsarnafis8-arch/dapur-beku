@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
@@ -29,6 +29,7 @@ class _OrderScreenState extends State<OrderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final orders = widget.controller.activeOrders;
     final dikemasCount = orders
         .where((o) => o.normalizedStatus == 'Dikemas')
@@ -54,9 +55,7 @@ class _OrderScreenState extends State<OrderScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(
-            storeName: widget.controller.settings.storeName,
-          ),
+          FrostHeader(storeName: widget.controller.settings.storeName),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
@@ -67,7 +66,7 @@ class _OrderScreenState extends State<OrderScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Rekap Order', style: AppText.headlineMd()),
+                Text('Rekap Order', style: AppText.headlineMd(context)),
                 const SizedBox(height: AppSpacing.md),
 
                 // Ringkasan Order
@@ -78,12 +77,16 @@ class _OrderScreenState extends State<OrderScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Total Pendapatan', style: AppText.labelMd()),
+                            Text(
+                              'Total Pendapatan',
+                              style: AppText.labelMd(context),
+                            ),
                             const SizedBox(height: 2),
                             Text(
                               formatRupiah(widget.controller.totalRevenue),
                               style: AppText.monoMd(
-                                color: AppColors.primary,
+                                context,
+                                color: palette.primary,
                                 size: 18,
                                 weight: FontWeight.w700,
                               ),
@@ -97,7 +100,7 @@ class _OrderScreenState extends State<OrderScreen> {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceLow,
+                          color: palette.surfaceLow,
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: Column(
@@ -105,10 +108,11 @@ class _OrderScreenState extends State<OrderScreen> {
                             Text(
                               '${orders.length}',
                               style: AppText.headlineMd(
-                                color: AppColors.primary,
+                                context,
+                                color: palette.primary,
                               ),
                             ),
-                            Text('Order Masuk', style: AppText.labelSm()),
+                            Text('Order Masuk', style: AppText.labelSm(context)),
                           ],
                         ),
                       ),
@@ -153,7 +157,8 @@ class _OrderScreenState extends State<OrderScreen> {
                   const EmptyStateCard(
                     icon: Icons.receipt_long_outlined,
                     title: 'Belum ada pesanan',
-                    subtitle: 'Pesanan yang masuk dari bot WhatsApp akan tampil otomatis di sini.',
+                    subtitle:
+                        'Pesanan yang masuk dari bot WhatsApp akan tampil otomatis di sini.',
                   )
                 else
                   for (final order in filtered) ...[
@@ -190,20 +195,22 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return InkWell(
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surfaceLowest,
+          color: selected ? palette.primary : palette.surfaceLowest,
           borderRadius: BorderRadius.circular(999),
-          border: selected ? null : Border.all(color: AppColors.outlineVariant),
+          border: selected ? null : Border.all(color: palette.outlineVariant),
         ),
         child: Text(
           label,
           style: AppText.labelMd(
-            color: selected ? AppColors.onPrimary : AppColors.onSurface,
+            context,
+            color: selected ? palette.onPrimary : palette.onSurface,
           ),
         ),
       ),
@@ -226,6 +233,7 @@ class _OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final status = order.normalizedStatus;
     final (icon, tone) = switch (status) {
       'Siap Kirim' => (Icons.check_circle_outline, BadgeTone.success),
@@ -247,16 +255,17 @@ class _OrderCard extends StatelessWidget {
                   children: [
                     Text(
                       '${order.customerName} (WA)',
-                      style: AppText.titleMd(),
+                      style: AppText.titleMd(context),
                     ),
                     Text(
                       '${order.orderCode} • ${order.paymentMethod} • ${order.paymentStatus}',
                       style: AppText.labelSm(
+                        context,
                         color: order.isPaid
-                            ? AppColors.success
+                            ? palette.success
                             : (order.isCashOnDelivery
-                                  ? AppColors.secondary
-                                  : AppColors.warning),
+                                  ? palette.secondary
+                                  : palette.warning),
                       ),
                     ),
                   ],
@@ -274,7 +283,7 @@ class _OrderCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(order.itemsSummary, style: AppText.bodyMd()),
+          Text(order.itemsSummary, style: AppText.bodyMd(context)),
           if (displayApproval != null &&
               displayApproval.aiNotes.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
@@ -282,16 +291,17 @@ class _OrderCard extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
                 color: displayApproval.isExactMatchFor(order.totalAmount)
-                    ? AppColors.successContainer
-                    : AppColors.errorContainer,
+                    ? palette.successContainer
+                    : palette.errorContainer,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Text(
                 displayApproval.aiNotes,
                 style: AppText.labelMd(
+                  context,
                   color: displayApproval.isExactMatchFor(order.totalAmount)
-                      ? AppColors.onSuccessContainer
-                      : AppColors.onErrorContainer,
+                      ? palette.onSuccessContainer
+                      : palette.onErrorContainer,
                 ),
               ),
             ),
@@ -304,12 +314,13 @@ class _OrderCard extends StatelessWidget {
             children: [
               Text(
                 'Masuk ${formatTime(order.createdAt)} • ${order.deliveryMethod}',
-                style: AppText.monoMd(),
+                style: AppText.monoMd(context),
               ),
               Text(
                 formatRupiah(order.totalAmount),
                 style: AppText.monoMd(
-                  color: AppColors.primary,
+                  context,
+                  color: palette.primary,
                   weight: FontWeight.w700,
                   size: 14,
                 ),
@@ -435,6 +446,7 @@ class _OrderCard extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
+        clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -445,9 +457,19 @@ class _OrderCard extends StatelessWidget {
               child: Image.network(
                 url,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Gagal memuat foto bukti transfer.'),
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: CircularProgressIndicator(),
+                  );
+                },
+                errorBuilder: (errCtx, __, ___) => Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    'Gagal memuat foto bukti transfer.',
+                    style: AppText.bodyMd(errCtx),
+                  ),
                 ),
               ),
             ),

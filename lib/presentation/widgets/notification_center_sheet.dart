@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
@@ -82,12 +82,15 @@ class _NotificationCenterSheet extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Notifikasi', style: AppText.headlineMd()),
+                            Text(
+                              'Notifikasi',
+                              style: AppText.headlineMd(context),
+                            ),
                             Text(
                               unreadCount == 0
                                   ? 'Semua notifikasi sudah dibaca'
                                   : '$unreadCount belum dibaca',
-                              style: AppText.bodyMd(),
+                              style: AppText.bodyMd(context),
                             ),
                           ],
                         ),
@@ -189,6 +192,7 @@ class _NotificationTile extends StatelessWidget {
       ),
     };
 
+    final palette = context.palette;
     final localTime = notification.createdAt.toLocal();
     final timeText =
         '${relativeDayLabel(localTime)} • ${formatTime(localTime)}';
@@ -196,13 +200,13 @@ class _NotificationTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: notification.isRead
-            ? AppColors.surfaceLowest
-            : AppColors.secondaryContainer.withValues(alpha: 0.35),
+            ? palette.surfaceLowest
+            : palette.secondaryContainer.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: notification.isRead
-              ? AppColors.outlineVariant
-              : AppColors.secondary.withValues(alpha: 0.45),
+              ? palette.outlineVariant
+              : palette.secondary.withValues(alpha: 0.45),
         ),
       ),
       child: Material(
@@ -223,7 +227,7 @@ class _NotificationTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         timeText,
-                        style: AppText.labelSm(),
+                        style: AppText.labelSm(context),
                         textAlign: TextAlign.right,
                       ),
                     ),
@@ -232,8 +236,8 @@ class _NotificationTile extends StatelessWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.secondary,
+                        decoration: BoxDecoration(
+                          color: palette.secondary,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -241,9 +245,9 @@ class _NotificationTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Text(notification.title, style: AppText.titleMd()),
+                Text(notification.title, style: AppText.titleMd(context)),
                 const SizedBox(height: 2),
-                Text(notification.body, style: AppText.bodyMd()),
+                Text(notification.body, style: AppText.bodyMd(context)),
               ],
             ),
           ),

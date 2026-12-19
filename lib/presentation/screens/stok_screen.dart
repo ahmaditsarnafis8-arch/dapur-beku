@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
@@ -34,6 +34,7 @@ class _StokScreenState extends State<StokScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final all = widget.controller.products;
     final habisCount = all.where((p) => p.status == StockStatus.habis).length;
     final menipisCount = all
@@ -61,9 +62,7 @@ class _StokScreenState extends State<StokScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(
-            storeName: widget.controller.settings.storeName,
-          ),
+          FrostHeader(storeName: widget.controller.settings.storeName),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
@@ -77,20 +76,26 @@ class _StokScreenState extends State<StokScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Stok Freezer', style: AppText.headlineMd()),
-                        Text(
-                          'Ketuk + atau − untuk ubah jumlah stok',
-                          style: AppText.bodyMd(),
-                        ),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Stok Freezer',
+                            style: AppText.headlineMd(context),
+                          ),
+                          Text(
+                            'Ketuk + atau − untuk ubah jumlah stok',
+                            style: AppText.bodyMd(context),
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: AppSpacing.sm),
                     FilledButton.tonalIcon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.secondaryContainer,
-                        foregroundColor: AppColors.onSecondaryContainer,
+                        backgroundColor: palette.secondaryContainer,
+                        foregroundColor: palette.onSecondaryContainer,
                       ),
                       onPressed: () => _openAddProductSheet(context),
                       icon: const Icon(Icons.add, size: 18),
@@ -163,8 +168,9 @@ class _StokScreenState extends State<StokScreen> {
                                 delta,
                               );
                               if (err != null && context.mounted) {
-                                ScaffoldMessenger.of(context)
-                                    .showSnackBar(SnackBar(content: Text(err)));
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(err)));
                               }
                             },
                           ),
@@ -204,7 +210,7 @@ class _StokScreenState extends State<StokScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Tambah Menu & Stok', style: AppText.headlineMd()),
+              Text('Tambah Menu & Stok', style: AppText.headlineMd(ctx)),
               const SizedBox(height: AppSpacing.lg),
               TextFormField(
                 controller: nameCtrl,
@@ -304,20 +310,22 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return InkWell(
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surfaceLowest,
+          color: selected ? palette.primary : palette.surfaceLowest,
           borderRadius: BorderRadius.circular(999),
-          border: selected ? null : Border.all(color: AppColors.outlineVariant),
+          border: selected ? null : Border.all(color: palette.outlineVariant),
         ),
         child: Text(
           label,
           style: AppText.labelMd(
-            color: selected ? AppColors.onPrimary : AppColors.onSurface,
+            context,
+            color: selected ? palette.onPrimary : palette.onSurface,
           ),
         ),
       ),
@@ -333,6 +341,7 @@ class _ProductStockTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final (label, icon, tone) = switch (product.status) {
       StockStatus.habis => ('Habis', Icons.error_outline, BadgeTone.error),
       StockStatus.menipis => (
@@ -358,7 +367,7 @@ class _ProductStockTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(product.nama, style: AppText.titleMd()),
+                Text(product.nama, style: AppText.titleMd(context)),
                 const SizedBox(height: 4),
                 Wrap(
                   spacing: AppSpacing.sm,
@@ -367,7 +376,7 @@ class _ProductStockTile extends StatelessWidget {
                   children: [
                     Text(
                       '${formatRupiah(product.harga)}/${product.satuan}',
-                      style: AppText.monoMd(),
+                      style: AppText.monoMd(context),
                     ),
                     StatusPill(label: label, icon: icon, tone: tone),
                   ],
@@ -376,7 +385,7 @@ class _ProductStockTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'Siap jual ${product.readyStock} • Dipesan ${product.bookedStock}',
-                    style: AppText.labelSm(color: AppColors.secondary),
+                    style: AppText.labelSm(context, color: palette.secondary),
                   ),
                 ],
               ],
@@ -397,7 +406,8 @@ class _ProductStockTile extends StatelessWidget {
                   '${product.availableStock}',
                   textAlign: TextAlign.center,
                   style: AppText.monoMd(
-                    color: AppColors.onSurface,
+                    context,
+                    color: palette.onSurface,
                     weight: FontWeight.w700,
                     size: 15,
                   ),
@@ -429,8 +439,9 @@ class _StepperButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Material(
-      color: filled ? AppColors.secondaryContainer : AppColors.surfaceLow,
+      color: filled ? palette.secondaryContainer : palette.surfaceLow,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -441,9 +452,7 @@ class _StepperButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 18,
-            color: filled
-                ? AppColors.onSecondaryContainer
-                : AppColors.onSurface,
+            color: filled ? palette.onSecondaryContainer : palette.onSurface,
           ),
         ),
       ),

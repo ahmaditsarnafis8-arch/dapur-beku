@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
@@ -28,6 +28,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final scheduledOrders =
         widget.controller.activeOrders
             .where((o) => o.isConfirmed && o.normalizedStatus != 'Selesai')
@@ -40,9 +41,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(
-            storeName: widget.controller.settings.storeName,
-          ),
+          FrostHeader(storeName: widget.controller.settings.storeName),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
@@ -53,11 +52,14 @@ class _JadwalScreenState extends State<JadwalScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Jadwal Kirim & Restock', style: AppText.headlineMd()),
+                Text(
+                  'Jadwal Kirim & Restock',
+                  style: AppText.headlineMd(context),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   'Atur pengiriman pelanggan dan belanja stok',
-                  style: AppText.bodyMd(),
+                  style: AppText.bodyMd(context),
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
@@ -65,7 +67,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainer,
+                    color: palette.surfaceContainer,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Row(
@@ -110,7 +112,8 @@ class _JadwalScreenState extends State<JadwalScreen> {
                     const EmptyStateCard(
                       icon: Icons.inventory_2_outlined,
                       title: 'Belum ada saran restock',
-                      subtitle: 'AI akan otomatis mencatat produk saat stok menyentuh batas minimum.',
+                      subtitle:
+                          'AI akan otomatis mencatat produk saat stok menyentuh batas minimum.',
                     )
                   else
                     for (final alert in restocks) ...[
@@ -124,14 +127,14 @@ class _JadwalScreenState extends State<JadwalScreen> {
                                   width: 40,
                                   height: 40,
                                   decoration: BoxDecoration(
-                                    color: AppColors.secondaryContainer,
+                                    color: palette.secondaryContainer,
                                     borderRadius: BorderRadius.circular(
                                       AppRadius.md,
                                     ),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.inventory_outlined,
-                                    color: AppColors.onSecondaryContainer,
+                                    color: palette.onSecondaryContainer,
                                   ),
                                 ),
                                 const SizedBox(width: AppSpacing.md),
@@ -142,12 +145,13 @@ class _JadwalScreenState extends State<JadwalScreen> {
                                     children: [
                                       Text(
                                         alert.productName,
-                                        style: AppText.titleMd(),
+                                        style: AppText.titleMd(context),
                                       ),
                                       Text(
                                         'Sisa ${alert.currentAvailable} • Rekomendasi +${alert.recommendedRestockQty}',
                                         style: AppText.monoMd(
-                                          color: AppColors.primary,
+                                          context,
+                                          color: palette.primary,
                                         ),
                                       ),
                                     ],
@@ -156,7 +160,10 @@ class _JadwalScreenState extends State<JadwalScreen> {
                               ],
                             ),
                             const SizedBox(height: AppSpacing.sm),
-                            Text(alert.aiReason, style: AppText.bodyMd()),
+                            Text(
+                              alert.aiReason,
+                              style: AppText.bodyMd(context),
+                            ),
                             const SizedBox(height: AppSpacing.md),
                             SizedBox(
                               width: double.infinity,
@@ -211,6 +218,7 @@ class _SegmentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadius.sm),
       onTap: onTap,
@@ -218,14 +226,15 @@ class _SegmentButton extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
-          color: selected ? AppColors.surfaceLowest : Colors.transparent,
+          color: selected ? palette.surfaceLowest : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         alignment: Alignment.center,
         child: Text(
           label,
           style: AppText.labelLg(
-            color: selected ? AppColors.primary : AppColors.onSurfaceVariant,
+            context,
+            color: selected ? palette.primary : palette.onSurfaceVariant,
           ),
         ),
       ),
@@ -241,6 +250,7 @@ class _DeliveryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final isReady = order.normalizedStatus == 'Siap Kirim';
     final dayLabel = relativeDayLabel(order.scheduledDate);
 
@@ -259,7 +269,8 @@ class _DeliveryCard extends StatelessWidget {
                         Text(
                           '$dayLabel • ${order.scheduledTime}',
                           style: AppText.monoMd(
-                            color: AppColors.primary,
+                            context,
+                            color: palette.primary,
                             weight: FontWeight.w600,
                           ),
                         ),
@@ -268,13 +279,13 @@ class _DeliveryCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${order.customerName} (WA)',
-                      style: AppText.titleMd(),
+                      style: AppText.titleMd(context),
                     ),
                     Text(
                       order.deliveryNotes.isEmpty
                           ? order.deliveryMethod
                           : '${order.deliveryMethod} • ${order.deliveryNotes}',
-                      style: AppText.bodyMd(),
+                      style: AppText.bodyMd(context),
                     ),
                   ],
                 ),
@@ -296,7 +307,7 @@ class _DeliveryCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             order.itemsSummary,
-            style: AppText.bodyMd(color: AppColors.onSurface),
+            style: AppText.bodyMd(context, color: palette.onSurface),
           ),
           const SizedBox(height: AppSpacing.md),
           const Divider(),
@@ -328,8 +339,8 @@ class _DeliveryCard extends StatelessWidget {
                   )
                 : FilledButton.tonal(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.secondaryContainer,
-                      foregroundColor: AppColors.onSecondaryContainer,
+                      backgroundColor: palette.secondaryContainer,
+                      foregroundColor: palette.onSecondaryContainer,
                     ),
                     onPressed: () async {
                       final err = await controller.approveOrder(order);

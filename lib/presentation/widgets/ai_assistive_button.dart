@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../state/app_controller.dart';
@@ -18,12 +18,13 @@ class AiAssistiveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final count = controller.aiInsightCount;
     return Material(
-      color: AppColors.primary,
+      color: palette.primary,
       shape: const CircleBorder(),
       elevation: 6,
-      shadowColor: AppColors.primary.withValues(alpha: 0.35),
+      shadowColor: palette.orbShadow,
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: () => _openAiSheet(context),
@@ -34,7 +35,7 @@ class AiAssistiveButton extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
-              const Icon(Icons.auto_awesome, color: Colors.white, size: 24),
+              Icon(Icons.auto_awesome, color: palette.onPrimary, size: 24),
               if (count > 0)
                 Positioned(
                   top: -2,
@@ -43,15 +44,16 @@ class AiAssistiveButton extends StatelessWidget {
                     width: 22,
                     height: 22,
                     decoration: BoxDecoration(
-                      color: AppColors.onSurface,
+                      color: palette.onSurface,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
+                      border: Border.all(color: palette.onPrimary, width: 1.5),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       '$count',
                       style: AppText.monoMd(
-                        color: Colors.white,
+                        context,
+                        color: palette.onPrimary,
                         size: 11,
                         weight: FontWeight.w700,
                       ),
@@ -66,19 +68,42 @@ class AiAssistiveButton extends StatelessWidget {
   }
 
   void _openAiSheet(BuildContext context) {
+    final palette = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.inverseSurface,
+      backgroundColor: isDark
+          ? palette.surfaceContainer
+          : palette.inverseSurface,
       showDragHandle: true,
       builder: (ctx) {
+        final sheetPalette = ctx.palette;
+        final sheetOn = isDark
+            ? sheetPalette.onSurface
+            : sheetPalette.onInverseSurface;
+        final cardBg = isDark
+            ? sheetPalette.surfaceHigh
+            : Colors.white.withValues(alpha: 0.08);
+        final btnFg = isDark ? sheetPalette.onPrimary : sheetPalette.primary;
+        final warningColor = isDark
+            ? sheetPalette.warning
+            : sheetPalette.warningContainer;
+        final errorColor = isDark
+            ? sheetPalette.error
+            : sheetPalette.errorContainer;
+        final successColor = isDark
+            ? sheetPalette.success
+            : sheetPalette.successContainer;
+
         final items = <_AiInsight>[];
         if (controller.pendingApprovals.isNotEmpty) {
           items.add(
             _AiInsight(
               icon: Icons.verified_outlined,
-              color: AppColors.accent,
+              color: sheetPalette.accent,
               title: 'Bukti Transfer (${controller.pendingApprovals.length})',
-              subtitle: 'Ada pembayaran menunggu persetujuan penjual sebelum stok dipotong.',
+              subtitle:
+                  'Ada pembayaran menunggu persetujuan penjual sebelum stok dipotong.',
               actionLabel: 'Cek Order',
               onAction: () {
                 Navigator.pop(ctx);
@@ -91,7 +116,7 @@ class AiAssistiveButton extends StatelessWidget {
           items.add(
             _AiInsight(
               icon: Icons.bolt,
-              color: AppColors.warningContainer,
+              color: warningColor,
               title:
                   'Over Orderan (${controller.toPackCount}/${controller.settings.dailyOrderLimit})',
               subtitle:
@@ -112,7 +137,7 @@ class AiAssistiveButton extends StatelessWidget {
           items.add(
             _AiInsight(
               icon: Icons.inventory_2_outlined,
-              color: AppColors.errorContainer,
+              color: errorColor,
               title: 'Stok Menipis & Habis',
               subtitle: sample,
               actionLabel: 'Restock',
@@ -128,7 +153,7 @@ class AiAssistiveButton extends StatelessWidget {
           items.add(
             _AiInsight(
               icon: Icons.trending_up,
-              color: AppColors.successContainer,
+              color: successColor,
               title: 'Stok Berlebih (${top.readyStock} ${top.satuan})',
               subtitle: '${top.nama} cocok dibuat promo bundling di WA.',
               actionLabel: 'Buka Stok',
@@ -154,7 +179,7 @@ class AiAssistiveButton extends StatelessWidget {
               children: [
                 Text(
                   'Arahan Agent AI',
-                  style: AppText.headlineMd(color: AppColors.onInverseSurface),
+                  style: AppText.headlineMd(ctx, color: sheetOn),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -162,7 +187,8 @@ class AiAssistiveButton extends StatelessWidget {
                       ? 'Semua kondisi stok dan antrean terpantau aman.'
                       : '${items.length} kondisi aktif perlu perhatian penjual',
                   style: AppText.bodyMd(
-                    color: AppColors.onInverseSurface.withValues(alpha: 0.75),
+                    ctx,
+                    color: sheetOn.withValues(alpha: 0.75),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -170,7 +196,7 @@ class AiAssistiveButton extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
+                      color: cardBg,
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Row(
@@ -183,16 +209,13 @@ class AiAssistiveButton extends StatelessWidget {
                             children: [
                               Text(
                                 item.title,
-                                style: AppText.labelLg(
-                                  color: AppColors.onInverseSurface,
-                                ),
+                                style: AppText.labelLg(ctx, color: sheetOn),
                               ),
                               Text(
                                 item.subtitle,
                                 style: AppText.bodyMd(
-                                  color: AppColors.onInverseSurface.withValues(
-                                    alpha: 0.75,
-                                  ),
+                                  ctx,
+                                  color: sheetOn.withValues(alpha: 0.75),
                                 ),
                               ),
                             ],
@@ -201,8 +224,8 @@ class AiAssistiveButton extends StatelessWidget {
                         const SizedBox(width: AppSpacing.sm),
                         FilledButton(
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.accent,
-                            foregroundColor: AppColors.primary,
+                            backgroundColor: sheetPalette.accent,
+                            foregroundColor: btnFg,
                             minimumSize: const Size(0, 36),
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                           ),

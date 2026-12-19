@@ -1,9 +1,10 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/config/app_info.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
@@ -23,6 +24,8 @@ class FrostHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final colorScheme = Theme.of(context).colorScheme;
     final topPad = MediaQuery.paddingOf(context).top;
     final scope = NotificationScope.maybeOf(context);
     final notifController = scope?.notifier;
@@ -35,155 +38,166 @@ class FrostHeader extends StatelessWidget {
       dateLabel: dateLabel,
     );
 
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: AppColors.primaryContainer,
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(AppRadius.xl),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: palette.headerBg,
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(AppRadius.xl),
+          ),
         ),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.pageMargin,
-        topPad + AppSpacing.lg,
-        AppSpacing.pageMargin,
-        AppSpacing.xl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const FrostLogoButton(
-                size: 40,
-                iconSize: 22,
-                borderRadius: AppRadius.md,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Semantics(
-                  container: true,
-                  label: headerSemantics,
-                  child: ExcludeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppInfo.appName,
-                          style: AppText.headlineMd(color: AppColors.onPrimary),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (storeLabel != null)
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.storefront_outlined,
-                                size: 14,
-                                color: AppColors.onPrimary.withValues(
-                                  alpha: 0.9,
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.xs),
-                              Expanded(
-                                child: Text(
-                                  storeLabel,
-                                  style: AppText.labelLg(
-                                    color: AppColors.onPrimary.withValues(
-                                      alpha: 0.9,
-                                    ),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        Text(
-                          dateLabel,
-                          style: AppText.labelMd(
-                            color: AppColors.onPrimaryContainer,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.pageMargin,
+          topPad + AppSpacing.lg,
+          AppSpacing.pageMargin,
+          AppSpacing.xl,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const FrostLogoButton(
+                  size: 40,
+                  iconSize: 22,
+                  borderRadius: AppRadius.md,
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Semantics(
-                button: true,
-                label: 'Buka notifikasi',
-                child: Material(
-                  color: AppColors.primary,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: notifController == null
-                        ? null
-                        : () => showNotificationCenterSheet(
-                            context,
-                            controller: notifController,
-                            onNavigateTab: scope!.onNavigateTab,
-                          ),
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.center,
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Semantics(
+                    container: true,
+                    label: headerSemantics,
+                    child: ExcludeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.notifications_outlined,
-                            color: AppColors.onPrimary,
-                            size: 22,
-                          ),
-                          if (unreadCount > 0)
-                            Positioned(
-                              top: 4,
-                              right: 4,
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minWidth: 18,
-                                  minHeight: 18,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.error,
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: AppColors.primary,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  badgeText,
-                                  style: AppText.monoMd(
-                                    color: AppColors.onPrimary,
-                                    size: 10,
-                                    weight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
+                          Text(
+                            AppInfo.appName,
+                            style: AppText.headlineMd(
+                              context,
+                              color: palette.headerOn,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (storeLabel != null)
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.storefront_outlined,
+                                  size: 14,
+                                  color: palette.headerOn.withValues(
+                                    alpha: 0.9,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                Expanded(
+                                  child: Text(
+                                    storeLabel,
+                                    style: AppText.labelLg(
+                                      context,
+                                      color: palette.headerOn.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          Text(
+                            dateLabel,
+                            style: AppText.labelMd(
+                              context,
+                              color: palette.headerOnMuted,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
-              ),
+                const SizedBox(width: AppSpacing.sm),
+                Semantics(
+                  button: true,
+                  label: 'Buka notifikasi',
+                  child: Material(
+                    color: palette.headerControlBg,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: notifController == null
+                          ? null
+                          : () => showNotificationCenterSheet(
+                              context,
+                              controller: notifController,
+                              onNavigateTab: scope!.onNavigateTab,
+                            ),
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.center,
+                          children: [
+                            Icon(
+                              Icons.notifications_outlined,
+                              color: palette.headerOn,
+                              size: 22,
+                            ),
+                            if (unreadCount > 0)
+                              Positioned(
+                                top: 4,
+                                right: 4,
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 18,
+                                    minHeight: 18,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: palette.error,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: palette.headerControlBg,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    badgeText,
+                                    style: AppText.monoMd(
+                                      context,
+                                      color: colorScheme.onError,
+                                      size: 10,
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (bottomChild != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              bottomChild!,
             ],
-          ),
-          if (bottomChild != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            bottomChild!,
           ],
-        ],
+        ),
       ),
     );
   }
@@ -227,6 +241,7 @@ class FloatingGlassNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final bottomPad = MediaQuery.paddingOf(context).bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad + 8),
@@ -237,14 +252,14 @@ class FloatingGlassNav extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AppColors.surfaceLowest.withValues(alpha: 0.90),
+              color: palette.surfaceLowest.withValues(alpha: 0.90),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
-                color: AppColors.outlineVariant.withValues(alpha: 0.7),
+                color: palette.outlineVariant.withValues(alpha: 0.7),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.10),
+                  color: palette.navShadow,
                   blurRadius: 20,
                   offset: const Offset(0, 6),
                 ),
@@ -264,7 +279,7 @@ class FloatingGlassNav extends StatelessWidget {
                       width: slotWidth,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: AppColors.secondaryContainer,
+                          color: palette.secondaryContainer,
                           borderRadius: BorderRadius.circular(20),
                         ),
                       ),
@@ -274,8 +289,8 @@ class FloatingGlassNav extends StatelessWidget {
                         final item = _items[i];
                         final active = i == currentIndex;
                         final color = active
-                            ? AppColors.onSecondaryContainer
-                            : AppColors.onSurfaceVariant;
+                            ? palette.onSecondaryContainer
+                            : palette.onSurfaceVariant;
                         return Expanded(
                           child: InkWell(
                             borderRadius: BorderRadius.circular(20),
@@ -293,7 +308,10 @@ class FloatingGlassNav extends StatelessWidget {
                                   const SizedBox(height: 3),
                                   Text(
                                     item.label,
-                                    style: AppText.labelSm(color: color),
+                                    style: AppText.labelSm(
+                                      context,
+                                      color: color,
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -331,19 +349,20 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final (bg, fg) = switch (tone) {
-      BadgeTone.error => (AppColors.errorContainer, AppColors.onErrorContainer),
+      BadgeTone.error => (palette.errorContainer, palette.onErrorContainer),
       BadgeTone.warning => (
-        AppColors.warningContainer,
-        AppColors.onWarningContainer,
+        palette.warningContainer,
+        palette.onWarningContainer,
       ),
       BadgeTone.success => (
-        AppColors.successContainer,
-        AppColors.onSuccessContainer,
+        palette.successContainer,
+        palette.onSuccessContainer,
       ),
       BadgeTone.info => (
-        AppColors.secondaryContainer,
-        AppColors.onSecondaryContainer,
+        palette.secondaryContainer,
+        palette.onSecondaryContainer,
       ),
     };
 
@@ -358,7 +377,7 @@ class StatusPill extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: fg),
           const SizedBox(width: 4),
-          Text(label, style: AppText.labelMd(color: fg)),
+          Text(label, style: AppText.labelMd(context, color: fg)),
         ],
       ),
     );
@@ -379,11 +398,12 @@ class SurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = Container(
+    final palette = context.palette;
+    return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
+        color: palette.surfaceLowest,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.outlineVariant),
+        border: Border.all(color: palette.outlineVariant),
       ),
       child: Material(
         color: Colors.transparent,
@@ -395,7 +415,6 @@ class SurfaceCard extends StatelessWidget {
         ),
       ),
     );
-    return card;
   }
 }
 
@@ -416,11 +435,19 @@ class EmptyStateCard extends StatelessWidget {
     return SurfaceCard(
       child: Column(
         children: [
-          Icon(icon, size: 32, color: AppColors.outline),
+          Icon(icon, size: 32, color: context.palette.outline),
           const SizedBox(height: AppSpacing.sm),
-          Text(title, style: AppText.titleMd(), textAlign: TextAlign.center),
+          Text(
+            title,
+            style: AppText.titleMd(context),
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: AppSpacing.xs),
-          Text(subtitle, style: AppText.bodyMd(), textAlign: TextAlign.center),
+          Text(
+            subtitle,
+            style: AppText.bodyMd(context),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );

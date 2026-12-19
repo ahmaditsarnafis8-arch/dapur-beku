@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/config/app_info.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/content_filter.dart';
@@ -89,195 +90,211 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Brand header
-                  const Center(
-                    child: FrostLogoButton(
-                      size: 64,
-                      iconSize: 34,
-                      borderRadius: AppRadius.lg,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    AppInfo.appName,
-                    style: AppText.displayMobile(color: AppColors.primary),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Kelola stok, rekap order WA, dan jadwal restock',
-                    style: AppText.bodyMd(),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
+    final palette = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final overlayStyle =
+        (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+            .copyWith(statusBarColor: Colors.transparent);
 
-                  // Form Card
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLowest,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(color: AppColors.outlineVariant),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Brand header
+                    const Center(
+                      child: FrostLogoButton(
+                        size: 64,
+                        iconSize: 34,
+                        borderRadius: AppRadius.lg,
+                      ),
                     ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                _isRegister
-                                    ? 'Daftar Akun Penjual'
-                                    : 'Masuk Akun Penjual',
-                                style: AppText.headlineMd(),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      AppInfo.appName,
+                      style: AppText.displayMobile(
+                        context,
+                        color: palette.primary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Kelola stok, rekap order WA, dan jadwal restock',
+                      style: AppText.bodyMd(context),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+
+                    // Form Card
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      decoration: BoxDecoration(
+                        color: palette.surfaceLowest,
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        border: Border.all(color: palette.outlineVariant),
+                      ),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _isRegister
+                                        ? 'Daftar Akun Penjual'
+                                        : 'Masuk Akun Penjual',
+                                    style: AppText.headlineMd(context),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _submitting
+                                      ? null
+                                      : () => setState(
+                                          () => _isRegister = !_isRegister,
+                                        ),
+                                  child: Text(_isRegister ? 'Masuk' : 'Daftar'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+
+                            if (_isRegister) ...[
+                              TextFormField(
+                                controller: _storeCtrl,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'Nama Toko',
+                                  hintText: 'Contoh: Dapur Beku Bu Sari',
+                                  prefixIcon: Icon(Icons.storefront_outlined),
+                                ),
+                                validator: (v) {
+                                  if (!_isRegister) return null;
+                                  if (v == null || v.trim().isEmpty) {
+                                    return 'Nama toko wajib diisi';
+                                  }
+                                  return ContentFilter.validateCustomerFacingText(
+                                    v,
+                                  );
+                                },
                               ),
-                              TextButton(
-                                onPressed: _submitting
-                                    ? null
-                                    : () => setState(
-                                        () => _isRegister = !_isRegister,
-                                      ),
-                                child: Text(_isRegister ? 'Masuk' : 'Daftar'),
-                              ),
+                              const SizedBox(height: AppSpacing.md),
                             ],
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
 
-                          if (_isRegister) ...[
                             TextFormField(
-                              controller: _storeCtrl,
+                              controller: _emailCtrl,
+                              keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
                               decoration: const InputDecoration(
-                                labelText: 'Nama Toko',
-                                hintText: 'Contoh: Dapur Beku Bu Sari',
-                                prefixIcon: Icon(Icons.storefront_outlined),
+                                labelText: 'Email',
+                                hintText: 'nama@email.com',
+                                prefixIcon: Icon(Icons.mail_outline),
                               ),
                               validator: (v) {
-                                if (!_isRegister) return null;
-                                if (v == null || v.trim().isEmpty) {
-                                  return 'Nama toko wajib diisi';
+                                if (v == null || !v.trim().contains('@')) {
+                                  return 'Masukkan email yang valid';
                                 }
-                                return ContentFilter.validateCustomerFacingText(
-                                  v,
-                                );
+                                return null;
                               },
                             ),
                             const SizedBox(height: AppSpacing.md),
-                          ],
 
-                          TextFormField(
-                            controller: _emailCtrl,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Email',
-                              hintText: 'nama@email.com',
-                              prefixIcon: Icon(Icons.mail_outline),
-                            ),
-                            validator: (v) {
-                              if (v == null || !v.trim().contains('@')) {
-                                return 'Masukkan email yang valid';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-
-                          TextFormField(
-                            controller: _passwordCtrl,
-                            obscureText: _obscure,
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) => _submit(),
-                            decoration: InputDecoration(
-                              labelText: 'Password',
-                              hintText: _isRegister
-                                  ? 'Minimal 6 karakter'
-                                  : 'Masukkan password',
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              suffixIcon: IconButton(
-                                onPressed: () =>
-                                    setState(() => _obscure = !_obscure),
-                                icon: Icon(
-                                  _obscure
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
+                            TextFormField(
+                              controller: _passwordCtrl,
+                              obscureText: _obscure,
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) => _submit(),
+                              decoration: InputDecoration(
+                                labelText: 'Password',
+                                hintText: _isRegister
+                                    ? 'Minimal 6 karakter'
+                                    : 'Masukkan password',
+                                prefixIcon: const Icon(Icons.lock_outline),
+                                suffixIcon: IconButton(
+                                  onPressed: () =>
+                                      setState(() => _obscure = !_obscure),
+                                  icon: Icon(
+                                    _obscure
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                  ),
                                 ),
                               ),
+                              validator: (v) {
+                                if (v == null || v.length < 6) {
+                                  return 'Password minimal 6 karakter';
+                                }
+                                return null;
+                              },
                             ),
-                            validator: (v) {
-                              if (v == null || v.length < 6) {
-                                return 'Password minimal 6 karakter';
-                              }
-                              return null;
-                            },
-                          ),
 
-                          if (!_isRegister)
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: _submitting ? null : _forgotPassword,
-                                child: const Text('Lupa Password?'),
-                              ),
-                            )
-                          else
-                            const SizedBox(height: AppSpacing.lg),
+                            if (!_isRegister)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: _submitting
+                                      ? null
+                                      : _forgotPassword,
+                                  child: const Text('Lupa Password?'),
+                                ),
+                              )
+                            else
+                              const SizedBox(height: AppSpacing.lg),
 
-                          FilledButton.icon(
-                            onPressed: _submitting ? null : _submit,
-                            icon: _submitting
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
+                            FilledButton.icon(
+                              onPressed: _submitting ? null : _submit,
+                              icon: _submitting
+                                  ? SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: palette.onPrimary,
+                                      ),
+                                    )
+                                  : Icon(
+                                      _isRegister
+                                          ? Icons.person_add_outlined
+                                          : Icons.login,
                                     ),
-                                  )
-                                : Icon(
-                                    _isRegister
-                                        ? Icons.person_add_outlined
-                                        : Icons.login,
-                                  ),
-                            label: Text(
-                              _isRegister
-                                  ? 'Daftar Akun Penjual'
-                                  : 'Masuk Saja',
+                              label: Text(
+                                _isRegister
+                                    ? 'Daftar Akun Penjual'
+                                    : 'Masuk Saja',
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.verified_user_outlined,
-                        size: 16,
-                        color: AppColors.secondary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Aplikasi order dan penyimpan data stok',
-                        style: AppText.labelMd(),
-                      ),
-                    ],
-                  ),
-                ],
+                    const SizedBox(height: AppSpacing.lg),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.verified_user_outlined,
+                          size: 16,
+                          color: palette.secondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Aplikasi order dan penyimpan data stok',
+                          style: AppText.labelMd(context),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

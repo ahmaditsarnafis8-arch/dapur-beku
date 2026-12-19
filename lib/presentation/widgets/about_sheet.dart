@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/config/app_info.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import 'app_chrome.dart';
@@ -23,11 +23,12 @@ class FrostLogoButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Semantics(
       button: true,
       label: AppInfo.semanticsLabel,
       child: Material(
-        color: AppColors.primary,
+        color: palette.headerControlBg,
         borderRadius: BorderRadius.circular(borderRadius),
         child: InkWell(
           borderRadius: BorderRadius.circular(borderRadius),
@@ -37,7 +38,7 @@ class FrostLogoButton extends StatelessWidget {
             height: size,
             child: Icon(
               Icons.ac_unit,
-              color: AppColors.onPrimary,
+              color: palette.headerOn,
               size: iconSize,
             ),
           ),
@@ -78,6 +79,7 @@ class _AboutDapurBekuSheetState extends State<_AboutDapurBekuSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -100,7 +102,7 @@ class _AboutDapurBekuSheetState extends State<_AboutDapurBekuSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(AppInfo.sheetTitle, style: AppText.headlineMd()),
+                Text(AppInfo.sheetTitle, style: AppText.headlineMd(context)),
                 const SizedBox(height: AppSpacing.lg),
                 SurfaceCard(
                   child: Row(
@@ -109,12 +111,12 @@ class _AboutDapurBekuSheetState extends State<_AboutDapurBekuSheet> {
                         width: 52,
                         height: 52,
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
+                          color: palette.headerControlBg,
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.ac_unit,
-                          color: AppColors.onPrimary,
+                          color: palette.headerOn,
                           size: 28,
                         ),
                       ),
@@ -123,9 +125,12 @@ class _AboutDapurBekuSheetState extends State<_AboutDapurBekuSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppInfo.appName, style: AppText.titleMd()),
+                            Text(
+                              AppInfo.appName,
+                              style: AppText.titleMd(context),
+                            ),
                             const SizedBox(height: 2),
-                            Text(versionText, style: AppText.monoMd()),
+                            Text(versionText, style: AppText.monoMd(context)),
                           ],
                         ),
                       ),
@@ -133,9 +138,9 @@ class _AboutDapurBekuSheetState extends State<_AboutDapurBekuSheet> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(AppInfo.description, style: AppText.bodyMd()),
+                Text(AppInfo.description, style: AppText.bodyMd(context)),
                 const SizedBox(height: AppSpacing.lg),
-                Text(AppInfo.featuresTitle, style: AppText.titleMd()),
+                Text(AppInfo.featuresTitle, style: AppText.titleMd(context)),
                 const SizedBox(height: AppSpacing.sm),
                 SurfaceCard(
                   padding: EdgeInsets.zero,
@@ -146,15 +151,15 @@ class _AboutDapurBekuSheetState extends State<_AboutDapurBekuSheet> {
                         ListTile(
                           leading: Icon(
                             _featureIcons[i % _featureIcons.length],
-                            color: AppColors.secondary,
+                            color: palette.secondary,
                           ),
                           title: Text(
                             AppInfo.features[i].title,
-                            style: AppText.labelLg(),
+                            style: AppText.labelLg(context),
                           ),
                           subtitle: Text(
                             AppInfo.features[i].subtitle,
-                            style: AppText.bodyMd(),
+                            style: AppText.bodyMd(context),
                           ),
                         ),
                       ],
@@ -162,20 +167,26 @@ class _AboutDapurBekuSheetState extends State<_AboutDapurBekuSheet> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                Text(AppInfo.developerSectionTitle, style: AppText.titleMd()),
+                Text(
+                  AppInfo.developerSectionTitle,
+                  style: AppText.titleMd(context),
+                ),
                 const SizedBox(height: AppSpacing.sm),
                 SurfaceCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(AppInfo.developerName, style: AppText.labelLg()),
+                      Text(
+                        AppInfo.developerName,
+                        style: AppText.labelLg(context),
+                      ),
                       const SizedBox(height: AppSpacing.xs),
                       Row(
                         children: [
                           Expanded(
                             child: Text(
                               AppInfo.supportContact,
-                              style: AppText.bodyMd(),
+                              style: AppText.bodyMd(context),
                             ),
                           ),
                           TextButton.icon(
@@ -197,7 +208,10 @@ class _AboutDapurBekuSheetState extends State<_AboutDapurBekuSheet> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.xs),
-                      Text(AppInfo.copyrightYear, style: AppText.labelMd()),
+                      Text(
+                        AppInfo.copyrightYear,
+                        style: AppText.labelMd(context),
+                      ),
                     ],
                   ),
                 ),
@@ -216,12 +230,12 @@ class _AboutDapurBekuSheetState extends State<_AboutDapurBekuSheet> {
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
+                          color: palette.headerControlBg,
                           borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.ac_unit,
-                          color: AppColors.onPrimary,
+                          color: palette.headerOn,
                           size: 30,
                         ),
                       ),

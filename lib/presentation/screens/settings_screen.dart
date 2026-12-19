@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/content_filter.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
+import '../../state/theme_controller.dart';
 import '../widgets/app_chrome.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.controller,
+    required this.themeController,
     this.onNotificationTap,
   });
 
   final AppController controller;
+  final ThemeController themeController;
   final VoidCallback? onNotificationTap;
 
   @override
@@ -73,6 +76,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final s = widget.controller.settings;
     final p = widget.controller.profile;
     final ownerName = p?.ownerName?.trim() ?? '';
@@ -92,9 +96,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(
-            storeName: s.storeName,
-          ),
+          FrostHeader(storeName: s.storeName),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
@@ -105,7 +107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Settings', style: AppText.headlineMd()),
+                Text('Settings', style: AppText.headlineMd(context)),
                 const SizedBox(height: AppSpacing.md),
 
                 // Profil Penjual
@@ -114,12 +116,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: palette.primary,
                         child: Text(
                           initialsOf(
                             ownerName.isNotEmpty ? ownerName : s.storeName,
                           ),
-                          style: AppText.titleMd(color: AppColors.onPrimary),
+                          style: AppText.titleMd(
+                            context,
+                            color: palette.onPrimary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
@@ -127,10 +132,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(ownerDisplay, style: AppText.titleMd()),
+                            Text(ownerDisplay, style: AppText.titleMd(context)),
                             Text(
                               profileSubtitle,
-                              style: AppText.bodyMd(),
+                              style: AppText.bodyMd(context),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -151,7 +156,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Bot WhatsApp Penjual', style: AppText.titleMd()),
+                    Text(
+                      'Bot WhatsApp Penjual',
+                      style: AppText.titleMd(context),
+                    ),
                     StatusPill(
                       label: s.isWaConnected
                           ? 'Terhubung'
@@ -178,12 +186,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: AppColors.secondaryContainer,
+                              color: palette.secondaryContainer,
                               borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.smart_toy_outlined,
-                              color: AppColors.onSecondaryContainer,
+                              color: palette.onSecondaryContainer,
                             ),
                           ),
                           const SizedBox(width: AppSpacing.md),
@@ -193,13 +201,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               children: [
                                 Text(
                                   'FrostBot WA Seller',
-                                  style: AppText.titleMd(),
+                                  style: AppText.titleMd(context),
                                 ),
                                 Text(
                                   s.waPhone.isEmpty
                                       ? 'Belum ada nomor tertaut'
                                       : displayWaPhone(s.waPhone),
-                                  style: AppText.monoMd(),
+                                  style: AppText.monoMd(context),
                                 ),
                               ],
                             ),
@@ -220,11 +228,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: AppSpacing.md),
                       const Divider(),
                       const SizedBox(height: AppSpacing.md),
-                      Text('Tautkan Nomor Bot WA', style: AppText.labelLg()),
+                      Text(
+                        'Tautkan Nomor Bot WA',
+                        style: AppText.labelLg(context),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         'Masukkan nomor WhatsApp untuk mendapatkan kode tautan 8 digit dari server bot.',
-                        style: AppText.bodyMd(),
+                        style: AppText.bodyMd(context),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Row(
@@ -250,7 +261,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     if (mounted) {
                                       setState(() => _requestingCode = false);
                                       _snack(
-                                        err ?? 'Meminta kode pairing ke server bot...',
+                                        err ??
+                                            'Meminta kode pairing ke server bot...',
                                       );
                                     }
                                   },
@@ -264,7 +276,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Container(
                           padding: const EdgeInsets.all(AppSpacing.md),
                           decoration: BoxDecoration(
-                            color: AppColors.secondaryContainer,
+                            color: palette.secondaryContainer,
                             borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                           child: Column(
@@ -277,7 +289,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   Text(
                                     s.waPairingCode,
                                     style: AppText.monoMd(
-                                      color: AppColors.primary,
+                                      context,
+                                      color: palette.primary,
                                       size: 22,
                                       weight: FontWeight.w700,
                                     ),
@@ -298,7 +311,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               Text(
                                 'Buka WhatsApp > Perangkat Tertaut > Tautkan dengan nomor telepon, lalu masukkan kode di atas.',
                                 style: AppText.labelMd(
-                                  color: AppColors.onSecondaryContainer,
+                                  context,
+                                  color: palette.onSecondaryContainer,
                                 ),
                               ),
                             ],
@@ -310,18 +324,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: AppSpacing.section),
 
-                // Preferensi Agent AI
-                Text('Preferensi Agent AI', style: AppText.titleMd()),
+                // Tampilan
+                Text('Tampilan', style: AppText.titleMd(context)),
                 const SizedBox(height: AppSpacing.md),
                 SurfaceCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Gaya Bahasa Bot', style: AppText.labelLg()),
+                      Text('Tema Aplikasi', style: AppText.labelLg(context)),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Pilih tampilan terang, gelap, atau ikuti pengaturan perangkat.',
+                        style: AppText.bodyMd(context),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      ListenableBuilder(
+                        listenable: widget.themeController,
+                        builder: (context, _) {
+                          return SegmentedButton<ThemeMode>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.system,
+                                icon: Icon(Icons.brightness_auto, size: 18),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('Sistem', maxLines: 1),
+                                ),
+                              ),
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.light,
+                                icon: Icon(Icons.light_mode, size: 18),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('Terang', maxLines: 1),
+                                ),
+                              ),
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.dark,
+                                icon: Icon(Icons.dark_mode, size: 18),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('Gelap', maxLines: 1),
+                                ),
+                              ),
+                            ],
+                            selected: {widget.themeController.mode},
+                            onSelectionChanged: (selection) {
+                              if (selection.isNotEmpty) {
+                                widget.themeController.setMode(selection.first);
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.section),
+
+                // Preferensi Agent AI
+                Text('Preferensi Agent AI', style: AppText.titleMd(context)),
+                const SizedBox(height: AppSpacing.md),
+                SurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Gaya Bahasa Bot', style: AppText.labelLg(context)),
                       const SizedBox(height: 4),
                       Text(
                         'Tulis gaya bahasa yang kamu inginkan. Perubahan langsung berlaku di chat WA berikutnya.',
-                        style: AppText.bodyMd(),
+                        style: AppText.bodyMd(context),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       TextField(
@@ -348,10 +421,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               return Text(
                                 '$len/${ContentFilter.maxPersonaLength}',
                                 style: AppText.monoMd(
+                                  context,
                                   size: 12,
                                   color: overLimit
-                                      ? AppColors.error
-                                      : AppColors.onSurfaceVariant,
+                                      ? palette.error
+                                      : palette.onSurfaceVariant,
                                 ),
                               );
                             },
@@ -403,7 +477,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         'Mode Respon Bot ke Pembeli',
-                        style: AppText.labelLg(),
+                        style: AppText.labelLg(context),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Wrap(
@@ -428,11 +502,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           'Alert Stok Berlebih & Habis',
-                          style: AppText.labelLg(),
+                          style: AppText.labelLg(context),
                         ),
                         subtitle: Text(
                           'Tampilkan saran AI di tombol AssistiveTouch',
-                          style: AppText.bodyMd(),
+                          style: AppText.bodyMd(context),
                         ),
                         value: s.stockAlertEnabled,
                         onChanged: (v) async {
@@ -446,11 +520,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           'Deteksi Over-Orderan',
-                          style: AppText.labelLg(),
+                          style: AppText.labelLg(context),
                         ),
                         subtitle: Text(
                           'Batas antrean harian: ${s.dailyOrderLimit} order aktif',
-                          style: AppText.bodyMd(),
+                          style: AppText.bodyMd(context),
                         ),
                         value: s.overOrderAlertEnabled,
                         onChanged: (v) async {
@@ -469,7 +543,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Pembayaran untuk Pembeli', style: AppText.titleMd()),
+                    Text(
+                      'Pembayaran untuk Pembeli',
+                      style: AppText.titleMd(context),
+                    ),
                     TextButton(
                       onPressed: () => _openEditPaymentSheet(context),
                       child: const Text('Atur Rekening'),
@@ -483,9 +560,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.account_balance_outlined,
-                            color: AppColors.primary,
+                            color: palette.primary,
                           ),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(
@@ -496,12 +573,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   s.bankAccountNumber.isEmpty
                                       ? 'Instruksi Pembayaran WA'
                                       : 'Transfer ${s.bankName} • ${s.bankAccountNumber}',
-                                  style: AppText.titleMd(),
+                                  style: AppText.titleMd(context),
                                 ),
                                 if (s.bankAccountHolder.isNotEmpty)
                                   Text(
                                     'a.n. ${s.bankAccountHolder}',
-                                    style: AppText.bodyMd(),
+                                    style: AppText.bodyMd(context),
                                   ),
                               ],
                             ),
@@ -510,19 +587,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       if (s.paymentInstruction.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.sm),
-                        Text(s.paymentInstruction, style: AppText.bodyMd()),
+                        Text(
+                          s.paymentInstruction,
+                          style: AppText.bodyMd(context),
+                        ),
                       ],
                       const SizedBox(height: AppSpacing.md),
                       const Divider(),
                       const SizedBox(height: AppSpacing.md),
-                      Text('Metode Pembayaran', style: AppText.labelLg()),
+                      Text(
+                        'Metode Pembayaran',
+                        style: AppText.labelLg(context),
+                      ),
                       const SizedBox(height: AppSpacing.xs),
                       SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
-                        title: Text('Terima Cash', style: AppText.labelLg()),
+                        title: Text(
+                          'Terima Cash',
+                          style: AppText.labelLg(context),
+                        ),
                         subtitle: Text(
                           'Order cash langsung diterima dan dibayar saat serah terima',
-                          style: AppText.bodyMd(),
+                          style: AppText.bodyMd(context),
                         ),
                         value: s.acceptCash,
                         onChanged: (v) async {
@@ -539,11 +625,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           'Terima Transfer',
-                          style: AppText.labelLg(),
+                          style: AppText.labelLg(context),
                         ),
                         subtitle: Text(
                           'Pembeli mengirim bukti transfer atau QRIS via WA',
-                          style: AppText.bodyMd(),
+                          style: AppText.bodyMd(context),
                         ),
                         value: s.acceptTransfer,
                         onChanged: (v) async {
@@ -561,11 +647,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           contentPadding: EdgeInsets.zero,
                           title: Text(
                             'Setujui otomatis jika nominal cocok',
-                            style: AppText.labelLg(),
+                            style: AppText.labelLg(context),
                           ),
                           subtitle: Text(
                             'Order transfer langsung lunas bila nominal bukti sama persis',
-                            style: AppText.bodyMd(),
+                            style: AppText.bodyMd(context),
                           ),
                           value: s.transferAutoApprove,
                           onChanged: (v) async {
@@ -581,7 +667,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SurfaceCard(
                   child: Row(
                     children: [
-                      const Icon(Icons.qr_code_2, color: AppColors.primary),
+                      Icon(Icons.qr_code_2, color: palette.primary),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Column(
@@ -589,7 +675,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           children: [
                             Text(
                               'QRIS Dinamis & Mutasi ShopeePay',
-                              style: AppText.titleMd(),
+                              style: AppText.titleMd(context),
                             ),
                             Text(
                               s.hasQris
@@ -597,7 +683,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         ? 'QRIS Aktif • Cek Mutasi ShopeePay Aktif'
                                         : 'QRIS Dinamis Aktif (cek via bukti foto)')
                                   : 'Belum diatur. Transfer manual tetap aktif',
-                              style: AppText.bodyMd(),
+                              style: AppText.bodyMd(context),
                             ),
                           ],
                         ),
@@ -612,7 +698,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: AppSpacing.section),
 
                 // Riwayat Penjualan Bulanan
-                Text('Riwayat Penjualan Bulanan', style: AppText.titleMd()),
+                Text(
+                  'Riwayat Penjualan Bulanan',
+                  style: AppText.titleMd(context),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 if (monthly.isEmpty)
                   const EmptyStateCard(
@@ -630,11 +719,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ListTile(
                             title: Text(
                               monthly[i].key,
-                              style: AppText.titleMd(),
+                              style: AppText.titleMd(context),
                             ),
                             subtitle: Text(
                               '${monthly[i].value.count} order • ${formatRupiah(monthly[i].value.revenue)}',
-                              style: AppText.monoMd(),
+                              style: AppText.monoMd(context),
                             ),
                           ),
                         ],
@@ -644,7 +733,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: AppSpacing.section),
 
                 // Akun & Keamanan
-                Text('Akun & Keamanan', style: AppText.titleMd()),
+                Text('Akun & Keamanan', style: AppText.titleMd(context)),
                 const SizedBox(height: AppSpacing.md),
                 SurfaceCard(
                   padding: EdgeInsets.zero,
@@ -652,19 +741,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       ListTile(
                         leading: const Icon(Icons.lock_outline),
-                        title: Text('Ubah Password', style: AppText.labelLg()),
+                        title: Text(
+                          'Ubah Password',
+                          style: AppText.labelLg(context),
+                        ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _openChangePasswordDialog(context),
                       ),
                       const Divider(),
                       ListTile(
-                        leading: const Icon(
-                          Icons.logout,
-                          color: AppColors.error,
-                        ),
+                        leading: Icon(Icons.logout, color: palette.error),
                         title: Text(
                           'Keluar',
-                          style: AppText.labelLg(color: AppColors.error),
+                          style: AppText.labelLg(
+                            context,
+                            color: palette.error,
+                          ),
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => widget.controller.authRepo.signOut(),
@@ -725,12 +817,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Text(
                 'Atur QRIS Dinamis & Mutasi ShopeePay',
-                style: AppText.headlineMd(),
+                style: AppText.headlineMd(ctx),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Tempel string QRIS statis dari bank atau e-wallet mana pun (BCA, BRI, Dana, GoPay, ShopeePay, dll.) agar bot mengirim QRIS pas nominal.',
-                style: AppText.bodyMd(),
+                style: AppText.bodyMd(ctx),
               ),
               const SizedBox(height: AppSpacing.lg),
               TextField(
@@ -747,7 +839,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Auto Cek Mutasi ShopeePay', style: AppText.titleMd()),
+                  Text(
+                    'Auto Cek Mutasi ShopeePay',
+                    style: AppText.titleMd(ctx),
+                  ),
                   if (s.hasShopeePayAuto)
                     const StatusPill(
                       label: 'Aktif',
@@ -759,7 +854,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 4),
               Text(
                 'Opsional. Kosongkan jika pakai QRIS bank lain atau verifikasi via foto bukti bayar.',
-                style: AppText.bodyMd(),
+                style: AppText.bodyMd(ctx),
               ),
               const SizedBox(height: AppSpacing.md),
               TextField(
@@ -918,6 +1013,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
@@ -930,7 +1026,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Edit Profil', style: AppText.headlineMd()),
+            Text('Edit Profil', style: AppText.headlineMd(context)),
             const SizedBox(height: AppSpacing.lg),
             TextField(
               controller: _ownerCtrl,
@@ -960,7 +1056,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _submitError!,
-                style: AppText.bodyMd(color: AppColors.error),
+                style: AppText.bodyMd(context, color: palette.error),
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
@@ -1048,6 +1144,7 @@ class _EditPaymentSheetState extends State<_EditPaymentSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
@@ -1060,7 +1157,10 @@ class _EditPaymentSheetState extends State<_EditPaymentSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Atur Rekening Pembayaran', style: AppText.headlineMd()),
+            Text(
+              'Atur Rekening Pembayaran',
+              style: AppText.headlineMd(context),
+            ),
             const SizedBox(height: AppSpacing.lg),
             TextField(
               controller: _bankCtrl,
@@ -1093,7 +1193,7 @@ class _EditPaymentSheetState extends State<_EditPaymentSheet> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _submitError!,
-                style: AppText.bodyMd(color: AppColors.error),
+                style: AppText.bodyMd(context, color: palette.error),
               ),
             ],
             const SizedBox(height: AppSpacing.lg),

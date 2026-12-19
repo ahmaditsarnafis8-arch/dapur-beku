@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/models/app_notification.dart';
 import '../state/app_controller.dart';
 import '../state/notification_controller.dart';
+import '../state/theme_controller.dart';
 import 'app_tabs.dart';
 import 'screens/beranda_screen.dart';
 import 'screens/jadwal_screen.dart';
@@ -21,10 +23,12 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.controller,
     required this.notificationController,
+    required this.themeController,
   });
 
   final AppController controller;
   final NotificationController notificationController;
+  final ThemeController themeController;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -79,73 +83,82 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.controller,
-      builder: (context, _) {
-        if (widget.controller.isLoading &&
-            widget.controller.products.isEmpty &&
-            widget.controller.orders.isEmpty) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final overlayStyle =
+        (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+            .copyWith(statusBarColor: Colors.transparent);
 
-        final pages = [
-          BerandaScreen(
-            controller: widget.controller,
-            onNavigateTab: _setTab,
-            onNotificationTap: _openNotifications,
-          ),
-          StokScreen(
-            controller: widget.controller,
-            onNotificationTap: _openNotifications,
-          ),
-          SettingsScreen(
-            controller: widget.controller,
-            onNotificationTap: _openNotifications,
-          ),
-          OrderScreen(
-            controller: widget.controller,
-            onNotificationTap: _openNotifications,
-          ),
-          JadwalScreen(
-            controller: widget.controller,
-            onNotificationTap: _openNotifications,
-          ),
-        ];
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          if (widget.controller.isLoading &&
+              widget.controller.products.isEmpty &&
+              widget.controller.orders.isEmpty) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
 
-        final showOrb =
-            widget.controller.settings.stockAlertEnabled ||
-            widget.controller.settings.overOrderAlertEnabled;
+          final pages = [
+            BerandaScreen(
+              controller: widget.controller,
+              onNavigateTab: _setTab,
+              onNotificationTap: _openNotifications,
+            ),
+            StokScreen(
+              controller: widget.controller,
+              onNotificationTap: _openNotifications,
+            ),
+            SettingsScreen(
+              controller: widget.controller,
+              themeController: widget.themeController,
+              onNotificationTap: _openNotifications,
+            ),
+            OrderScreen(
+              controller: widget.controller,
+              onNotificationTap: _openNotifications,
+            ),
+            JadwalScreen(
+              controller: widget.controller,
+              onNotificationTap: _openNotifications,
+            ),
+          ];
 
-        return Scaffold(
-          body: NotificationScope(
-            controller: widget.notificationController,
-            onNavigateTab: _setTab,
-            child: Stack(
-              children: [
-                IndexedStack(index: _index, children: pages),
-                if (showOrb)
-                  Positioned.fill(
-                    child: DraggableAssistiveButton(
-                      controller: widget.controller,
-                      onNavigateTab: _setTab,
+          final showOrb =
+              widget.controller.settings.stockAlertEnabled ||
+              widget.controller.settings.overOrderAlertEnabled;
+
+          return Scaffold(
+            body: NotificationScope(
+              controller: widget.notificationController,
+              onNavigateTab: _setTab,
+              child: Stack(
+                children: [
+                  IndexedStack(index: _index, children: pages),
+                  if (showOrb)
+                    Positioned.fill(
+                      child: DraggableAssistiveButton(
+                        controller: widget.controller,
+                        onNavigateTab: _setTab,
+                      ),
+                    ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: FloatingGlassNav(
+                      currentIndex: _index,
+                      onSelect: _setTab,
                     ),
                   ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: FloatingGlassNav(
-                    currentIndex: _index,
-                    onSelect: _setTab,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
