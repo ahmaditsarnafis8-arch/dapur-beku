@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/app_info.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
@@ -108,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Text(
-                    'Dapur Beku',
+                    AppInfo.appName,
                     style: AppText.displayMobile(color: AppColors.primary),
                     textAlign: TextAlign.center,
                   ),

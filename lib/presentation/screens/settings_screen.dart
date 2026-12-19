@@ -75,9 +75,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final s = widget.controller.settings;
     final p = widget.controller.profile;
-    final ownerDisplay = (p?.ownerName?.isNotEmpty ?? false)
-        ? '${p!.ownerName} • Pemilik'
+    final ownerName = p?.ownerName?.trim() ?? '';
+    final ownerDisplay = ownerName.isNotEmpty
+        ? '$ownerName • Pemilik'
         : 'Pemilik Toko';
+    final storeDisplay = s.storeName.trim();
+    final emailDisplay = p?.email ?? '';
+    final profileSubtitle = [
+      if (storeDisplay.isNotEmpty) storeDisplay,
+      if (emailDisplay.isNotEmpty) emailDisplay,
+    ].join(' • ');
     final monthly = widget.controller.monthlySalesSummary.entries.toList();
 
     return RefreshIndicator(
@@ -109,7 +116,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         radius: 24,
                         backgroundColor: AppColors.primary,
                         child: Text(
-                          initialsOf(p?.ownerName ?? s.storeName),
+                          initialsOf(
+                            ownerName.isNotEmpty ? ownerName : s.storeName,
+                          ),
                           style: AppText.titleMd(color: AppColors.onPrimary),
                         ),
                       ),
@@ -120,7 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           children: [
                             Text(ownerDisplay, style: AppText.titleMd()),
                             Text(
-                              '${s.storeName} • ${p?.email ?? ''}',
+                              profileSubtitle,
                               style: AppText.bodyMd(),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

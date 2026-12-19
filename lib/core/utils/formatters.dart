@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../config/app_info.dart';
+
 final _rupiah = NumberFormat.currency(
   locale: 'id_ID',
   symbol: 'Rp ',
@@ -57,4 +59,28 @@ String initialsOf(String name) {
   final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
   if (parts.isEmpty) return 'DB';
   return parts.take(2).map((p) => p[0].toUpperCase()).join();
+}
+
+/// Mengembalikan nama toko yang dirapikan untuk baris kedua header,
+/// atau `null` bila kosong atau sama dengan nama aplikasi ("Dapur Beku").
+String? storeLabelFor(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) {
+    return null;
+  }
+  if (trimmed.toLowerCase() == AppInfo.appName.toLowerCase()) {
+    return null;
+  }
+  return trimmed;
+}
+
+/// Label aksesibilitas untuk kolom teks pada `FrostHeader`.
+String headerSemanticsLabel({
+  required String? storeLabel,
+  required String dateLabel,
+}) {
+  if (storeLabel == null) {
+    return '${AppInfo.appName}, $dateLabel';
+  }
+  return '${AppInfo.appName}, toko $storeLabel, $dateLabel';
 }

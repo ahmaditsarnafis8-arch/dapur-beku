@@ -107,10 +107,13 @@ class AuthRepository {
       'updated_at': DateTime.now().toIso8601String(),
     });
 
-    if (cleanStoreName != null && cleanStoreName.isNotEmpty) {
+    if (cleanStoreName != null) {
       await _client
           .from('seller_settings')
-          .update({'store_name': cleanStoreName})
+          .update({
+            'store_name': cleanStoreName,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
           .eq('id', user.id);
     }
   }

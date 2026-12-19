@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../core/config/app_info.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
@@ -27,6 +28,12 @@ class FrostHeader extends StatelessWidget {
     final notifController = scope?.notifier;
     final unreadCount = notifController?.unreadCount ?? 0;
     final badgeText = notifController?.unreadBadgeLabel ?? '';
+    final storeLabel = storeLabelFor(storeName);
+    final dateLabel = formatLongDate(DateTime.now());
+    final headerSemantics = headerSemanticsLabel(
+      storeLabel: storeLabel,
+      dateLabel: dateLabel,
+    );
 
     return Container(
       width: double.infinity,
@@ -54,24 +61,58 @@ class FrostHeader extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      storeName.isEmpty ? 'Dapur Beku' : storeName,
-                      style: AppText.headlineMd(color: AppColors.onPrimary),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                child: Semantics(
+                  container: true,
+                  label: headerSemantics,
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppInfo.appName,
+                          style: AppText.headlineMd(color: AppColors.onPrimary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (storeLabel != null)
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.storefront_outlined,
+                                size: 14,
+                                color: AppColors.onPrimary.withValues(
+                                  alpha: 0.9,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Expanded(
+                                child: Text(
+                                  storeLabel,
+                                  style: AppText.labelLg(
+                                    color: AppColors.onPrimary.withValues(
+                                      alpha: 0.9,
+                                    ),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        Text(
+                          dateLabel,
+                          style: AppText.labelMd(
+                            color: AppColors.onPrimaryContainer,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
-                    Text(
-                      formatLongDate(DateTime.now()),
-                      style: AppText.labelMd(
-                        color: AppColors.onPrimaryContainer,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               Semantics(
                 button: true,
                 label: 'Buka notifikasi',
