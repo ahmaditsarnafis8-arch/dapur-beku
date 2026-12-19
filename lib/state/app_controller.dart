@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/services/notification_service.dart';
+import '../core/utils/content_filter.dart';
 import '../core/utils/error_message.dart';
 import '../core/utils/formatters.dart';
 import '../data/models/hitl_approval.dart';
@@ -57,7 +58,7 @@ class AppController extends ChangeNotifier {
     return activeOrders
         .where(
           (o) =>
-              o.isPaid &&
+              o.isConfirmed &&
               isSameDay(o.scheduledDate, now) &&
               o.normalizedStatus != 'Selesai',
         )
@@ -83,8 +84,22 @@ class AppController extends ChangeNotifier {
     return count;
   }
 
+  OrderRecord? orderById(String orderId) {
+    for (final o in orders) {
+      if (o.id == orderId) return o;
+    }
+    return null;
+  }
+
   HitlApproval? pendingApprovalForOrder(String orderId) {
     for (final a in pendingApprovals) {
+      if (a.orderId == orderId) return a;
+    }
+    return null;
+  }
+
+  HitlApproval? latestApprovalForOrder(String orderId) {
+    for (final a in approvals) {
       if (a.orderId == orderId) return a;
     }
     return null;
@@ -213,7 +228,7 @@ class AppController extends ChangeNotifier {
   Future<String?> approveOrder(OrderRecord order) async {
     try {
       final approval = pendingApprovalForOrder(order.id);
-      if (!order.isPaid) {
+      if (!order.isConfirmed) {
         await repo.approveOrderPayment(
           orderId: order.id,
           approvalId: approval?.id,
@@ -300,11 +315,78 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<String?> updatePaymentMethods({
+    bool? acceptCash,
+    bool? acceptTransfer,
+    bool? transferAutoApprove,
+  }) async {
+    final nextCash = acceptCash ?? settings.acceptCash;
+    final nextTransfer = acceptTransfer ?? settings.acceptTransfer;
+    if (!nextCash && !nextTransfer) {
+      return 'Minimal satu metode pembayaran harus aktif.';
+    }
+    try {
+      await repo.updateSettings({
+        if (acceptCash != null) 'accept_cash': acceptCash,
+        if (acceptTransfer != null) 'accept_transfer': acceptTransfer,
+        if (transferAutoApprove != null)
+          'transfer_auto_approve': transferAutoApprove,
+      });
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> updateAiPersona(String rawPersona) async {
+    final sanitized = ContentFilter.sanitizeText(rawPersona);
+    final err = ContentFilter.validateAiPersona(sanitized);
+    if (err != null) return err;
+    try {
+      await repo.updateSettings({'ai_persona': sanitized});
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> updatePaymentSettings({
+    required String bankName,
+    required String bankAccountNumber,
+    required String bankAccountHolder,
+    required String paymentInstruction,
+  }) async {
+    final cleanInstruction = ContentFilter.sanitizeText(
+      paymentInstruction,
+      allowNewlines: true,
+    );
+    final err = ContentFilter.validateCustomerFacingText(cleanInstruction);
+    if (err != null) return err;
+    try {
+      await repo.updateSettings({
+        'bank_name': bankName.trim(),
+        'bank_account_number': bankAccountNumber.trim(),
+        'bank_account_holder': bankAccountHolder.trim(),
+        'payment_instruction': cleanInstruction,
+      });
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
   Future<String?> updateProfile({
     String? ownerName,
     String? storeName,
     String? storePhone,
   }) async {
+    if (storeName != null) {
+      final err = ContentFilter.validateCustomerFacingText(storeName);
+      if (err != null) return err;
+    }
     try {
       await authRepo.updateProfile(
         ownerName: ownerName,

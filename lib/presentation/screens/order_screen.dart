@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
@@ -8,6 +8,7 @@ import '../../data/models/hitl_approval.dart';
 import '../../data/models/order_record.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
+import '../widgets/payment_widgets.dart';
 
 class OrderScreen extends StatefulWidget {
   const OrderScreen({
@@ -28,6 +29,7 @@ class _OrderScreenState extends State<OrderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final orders = widget.controller.activeOrders;
     final dikemasCount = orders
         .where((o) => o.normalizedStatus == 'Dikemas')
@@ -53,11 +55,7 @@ class _OrderScreenState extends State<OrderScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(
-            storeName: widget.controller.settings.storeName,
-            hasUnreadAlert: widget.controller.pendingApprovals.isNotEmpty,
-            onNotificationTap: widget.onNotificationTap,
-          ),
+          FrostHeader(storeName: widget.controller.settings.storeName),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
@@ -68,7 +66,7 @@ class _OrderScreenState extends State<OrderScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Rekap Order', style: AppText.headlineMd()),
+                Text('Rekap Order', style: AppText.headlineMd(context)),
                 const SizedBox(height: AppSpacing.md),
 
                 // Ringkasan Order
@@ -79,12 +77,16 @@ class _OrderScreenState extends State<OrderScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Total Pendapatan', style: AppText.labelMd()),
+                            Text(
+                              'Total Pendapatan',
+                              style: AppText.labelMd(context),
+                            ),
                             const SizedBox(height: 2),
                             Text(
                               formatRupiah(widget.controller.totalRevenue),
                               style: AppText.monoMd(
-                                color: AppColors.primary,
+                                context,
+                                color: palette.primary,
                                 size: 18,
                                 weight: FontWeight.w700,
                               ),
@@ -98,7 +100,7 @@ class _OrderScreenState extends State<OrderScreen> {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceLow,
+                          color: palette.surfaceLow,
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: Column(
@@ -106,10 +108,11 @@ class _OrderScreenState extends State<OrderScreen> {
                             Text(
                               '${orders.length}',
                               style: AppText.headlineMd(
-                                color: AppColors.primary,
+                                context,
+                                color: palette.primary,
                               ),
                             ),
-                            Text('Order Masuk', style: AppText.labelSm()),
+                            Text('Order Masuk', style: AppText.labelSm(context)),
                           ],
                         ),
                       ),
@@ -154,13 +157,16 @@ class _OrderScreenState extends State<OrderScreen> {
                   const EmptyStateCard(
                     icon: Icons.receipt_long_outlined,
                     title: 'Belum ada pesanan',
-                    subtitle: 'Pesanan yang masuk dari bot WhatsApp akan tampil otomatis di sini.',
+                    subtitle:
+                        'Pesanan yang masuk dari bot WhatsApp akan tampil otomatis di sini.',
                   )
                 else
                   for (final order in filtered) ...[
                     _OrderCard(
                       order: order,
-                      approval: widget.controller.pendingApprovalForOrder(
+                      pendingApproval: widget.controller
+                          .pendingApprovalForOrder(order.id),
+                      latestApproval: widget.controller.latestApprovalForOrder(
                         order.id,
                       ),
                       controller: widget.controller,
@@ -189,20 +195,22 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return InkWell(
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surfaceLowest,
+          color: selected ? palette.primary : palette.surfaceLowest,
           borderRadius: BorderRadius.circular(999),
-          border: selected ? null : Border.all(color: AppColors.outlineVariant),
+          border: selected ? null : Border.all(color: palette.outlineVariant),
         ),
         child: Text(
           label,
           style: AppText.labelMd(
-            color: selected ? AppColors.onPrimary : AppColors.onSurface,
+            context,
+            color: selected ? palette.onPrimary : palette.onSurface,
           ),
         ),
       ),
@@ -213,28 +221,33 @@ class _Chip extends StatelessWidget {
 class _OrderCard extends StatelessWidget {
   const _OrderCard({
     required this.order,
-    required this.approval,
+    required this.pendingApproval,
+    required this.latestApproval,
     required this.controller,
   });
 
   final OrderRecord order;
-  final HitlApproval? approval;
+  final HitlApproval? pendingApproval;
+  final HitlApproval? latestApproval;
   final AppController controller;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final status = order.normalizedStatus;
     final (icon, tone) = switch (status) {
       'Siap Kirim' => (Icons.check_circle_outline, BadgeTone.success),
       'Selesai' => (Icons.done_all, BadgeTone.info),
       _ => (Icons.schedule, BadgeTone.warning),
     };
+    final displayApproval = pendingApproval ?? latestApproval;
 
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -242,40 +255,53 @@ class _OrderCard extends StatelessWidget {
                   children: [
                     Text(
                       '${order.customerName} (WA)',
-                      style: AppText.titleMd(),
+                      style: AppText.titleMd(context),
                     ),
                     Text(
                       '${order.orderCode} • ${order.paymentMethod} • ${order.paymentStatus}',
                       style: AppText.labelSm(
+                        context,
                         color: order.isPaid
-                            ? AppColors.success
-                            : AppColors.warning,
+                            ? palette.success
+                            : (order.isCashOnDelivery
+                                  ? palette.secondary
+                                  : palette.warning),
                       ),
                     ),
                   ],
                 ),
               ),
-              StatusPill(label: status, icon: icon, tone: tone),
+              const SizedBox(width: AppSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  StatusPill(label: status, icon: icon, tone: tone),
+                  const SizedBox(height: AppSpacing.xs),
+                  PaymentMethodPill(method: order.paymentMethod),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(order.itemsSummary, style: AppText.bodyMd()),
-          if (approval != null && approval!.aiNotes.isNotEmpty) ...[
+          Text(order.itemsSummary, style: AppText.bodyMd(context)),
+          if (displayApproval != null &&
+              displayApproval.aiNotes.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Container(
               padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
-                color: approval!.isMatch
-                    ? AppColors.successContainer
-                    : AppColors.errorContainer,
+                color: displayApproval.isExactMatchFor(order.totalAmount)
+                    ? palette.successContainer
+                    : palette.errorContainer,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Text(
-                approval!.aiNotes,
+                displayApproval.aiNotes,
                 style: AppText.labelMd(
-                  color: approval!.isMatch
-                      ? AppColors.onSuccessContainer
-                      : AppColors.onErrorContainer,
+                  context,
+                  color: displayApproval.isExactMatchFor(order.totalAmount)
+                      ? palette.onSuccessContainer
+                      : palette.onErrorContainer,
                 ),
               ),
             ),
@@ -288,12 +314,13 @@ class _OrderCard extends StatelessWidget {
             children: [
               Text(
                 'Masuk ${formatTime(order.createdAt)} • ${order.deliveryMethod}',
-                style: AppText.monoMd(),
+                style: AppText.monoMd(context),
               ),
               Text(
                 formatRupiah(order.totalAmount),
                 style: AppText.monoMd(
-                  color: AppColors.primary,
+                  context,
+                  color: palette.primary,
                   weight: FontWeight.w700,
                   size: 14,
                 ),
@@ -302,114 +329,48 @@ class _OrderCard extends StatelessWidget {
           ),
           if (status != 'Selesai') ...[
             const SizedBox(height: AppSpacing.md),
-            Builder(
-              builder: (context) {
-                final isAmountShort =
-                    !order.isCash &&
-                    !order.isPaid &&
-                    approval != null &&
-                    !approval!.isMatch;
-                return Row(
-                  children: [
-                    if (status == 'Dikemas')
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: isAmountShort
-                              ? FilledButton.styleFrom(
-                                  backgroundColor: AppColors.surfaceHigh,
-                                  foregroundColor: AppColors.onSurfaceVariant,
-                                )
-                              : null,
-                          onPressed: () async {
-                            if (isAmountShort) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Nominal transfer kurang (terbaca ${formatRupiah(approval!.detectedAmount)} dari ${formatRupiah(approval!.expectedAmount)}). Tidak dapat di-approve!',
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-                            final err = await controller.approveOrder(order);
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  err ??
-                                      'Order ${order.orderCode} disetujui & siap kirim.',
-                                ),
-                              ),
-                            );
-                          },
-                          icon: const Icon(
-                            Icons.check_circle_outline,
-                            size: 18,
-                          ),
-                          label: Text(
-                            isAmountShort
-                                ? 'Nominal Kurang'
-                                : (order.isPaid
-                                      ? 'Tandai Siap Kirim'
-                                      : 'Approve'),
-                          ),
-                        ),
-                      )
-                    else if (status == 'Siap Kirim')
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () async {
-                            final err = await controller.advanceOrderStatus(
-                              order.id,
-                              'Selesai',
-                            );
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  err ?? 'Order ${order.orderCode} selesai.',
-                                ),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.done_all, size: 18),
-                          label: const Text('Tandai Selesai'),
-                        ),
-                      ),
-                    if (isAmountShort) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      OutlinedButton(
-                        onPressed: () async {
-                          final err = await controller.rejectHitl(
-                            approval!,
-                            'Nominal transfer kurang',
-                          );
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                err ??
-                                    'Bukti transfer ${order.orderCode} ditolak.',
-                              ),
+            Row(
+              children: [
+                if (status == 'Dikemas')
+                  Expanded(child: _buildDikemasAction(context))
+                else if (status == 'Siap Kirim')
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        final err = await controller.advanceOrderStatus(
+                          order.id,
+                          'Selesai',
+                        );
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              err ?? 'Order ${order.orderCode} selesai.',
                             ),
-                          );
-                        },
-                        child: const Text('Tolak'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.done_all, size: 18),
+                      label: Text(
+                        order.isCash
+                            ? 'Tandai Selesai (uang diterima)'
+                            : 'Tandai Selesai',
                       ),
-                    ],
-                    if (approval?.proofImageUrl != null &&
-                        approval!.proofImageUrl!.isNotEmpty) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            _showProofDialog(context, approval!.proofImageUrl!),
-                        icon: const Icon(Icons.receipt_outlined, size: 18),
-                        label: const Text('Bukti'),
-                      ),
-                    ],
-                  ],
-                );
-              },
+                    ),
+                  ),
+                if (displayApproval?.proofImageUrl != null &&
+                    displayApproval!.proofImageUrl!.isNotEmpty) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  OutlinedButton.icon(
+                    onPressed: () => _showProofDialog(
+                      context,
+                      displayApproval.proofImageUrl!,
+                    ),
+                    icon: const Icon(Icons.receipt_outlined, size: 18),
+                    label: const Text('Bukti'),
+                  ),
+                ],
+              ],
             ),
           ],
         ],
@@ -417,10 +378,75 @@ class _OrderCard extends StatelessWidget {
     );
   }
 
+  Widget _buildDikemasAction(BuildContext context) {
+    if (order.isCash || order.isPaid) {
+      return FilledButton.icon(
+        onPressed: () async {
+          final err = await controller.approveOrder(order);
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                err ?? 'Order ${order.orderCode} ditandai siap kirim.',
+              ),
+            ),
+          );
+        },
+        icon: const Icon(Icons.check_circle_outline, size: 18),
+        label: const Text('Tandai Siap Kirim'),
+      );
+    }
+
+    final pending = pendingApproval;
+    if (pending != null && pending.isExactMatchFor(order.totalAmount)) {
+      return FilledButton.icon(
+        onPressed: () async {
+          final err = await controller.approveOrder(order);
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                err ?? 'Order ${order.orderCode} disetujui & siap kirim.',
+              ),
+            ),
+          );
+        },
+        icon: const Icon(Icons.check_circle_outline, size: 18),
+        label: const Text('Approve'),
+      );
+    }
+
+    final latest = latestApproval;
+    final String label;
+    final String reason;
+    if (latest == null) {
+      label = 'Menunggu bukti transfer';
+      reason = 'Belum ada bukti transfer dari pembeli.';
+    } else if (latest.detectedAmount > 0 &&
+        latest.detectedAmount < order.totalAmount) {
+      label = 'Nominal kurang';
+      reason = latest.rejectReasonOrSuggestedFor(order.totalAmount);
+    } else {
+      label = 'Nominal sesuai belum cocok';
+      final raw = latest.rejectReasonOrSuggestedFor(order.totalAmount);
+      reason = raw.isEmpty ? 'Nominal bukti transfer belum cocok.' : raw;
+    }
+
+    return DisabledTapButton(
+      label: label,
+      onTap: () {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(reason)));
+      },
+    );
+  }
+
   void _showProofDialog(BuildContext context, String url) {
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
+        clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -431,9 +457,19 @@ class _OrderCard extends StatelessWidget {
               child: Image.network(
                 url,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Gagal memuat foto bukti transfer.'),
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: CircularProgressIndicator(),
+                  );
+                },
+                errorBuilder: (errCtx, __, ___) => Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    'Gagal memuat foto bukti transfer.',
+                    style: AppText.bodyMd(errCtx),
+                  ),
                 ),
               ),
             ),

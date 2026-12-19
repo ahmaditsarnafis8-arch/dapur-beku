@@ -1,306 +1,202 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/config/app_info.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
+import 'about_sheet.dart';
+import 'notification_center_sheet.dart';
+
+export 'floating_glass_nav.dart';
 
 /// Header Frost-Navy atas yang konsisten di semua 5 tab utama (parity Stitch).
 class FrostHeader extends StatelessWidget {
   const FrostHeader({
     super.key,
     required this.storeName,
-    this.hasUnreadAlert = false,
-    this.onNotificationTap,
     this.bottomChild,
   });
 
   final String storeName;
-  final bool hasUnreadAlert;
-  final VoidCallback? onNotificationTap;
   final Widget? bottomChild;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final colorScheme = Theme.of(context).colorScheme;
     final topPad = MediaQuery.paddingOf(context).top;
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: AppColors.primaryContainer,
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(AppRadius.xl),
+    final scope = NotificationScope.maybeOf(context);
+    final notifController = scope?.notifier;
+    final unreadCount = notifController?.unreadCount ?? 0;
+    final badgeText = notifController?.unreadBadgeLabel ?? '';
+    final storeLabel = storeLabelFor(storeName);
+    final dateLabel = formatLongDate(DateTime.now());
+    final headerSemantics = headerSemanticsLabel(
+      storeLabel: storeLabel,
+      dateLabel: dateLabel,
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: palette.headerBg,
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(AppRadius.xl),
+          ),
         ),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.pageMargin,
-        topPad + AppSpacing.lg,
-        AppSpacing.pageMargin,
-        AppSpacing.xl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Material(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  onTap: () => _showAboutUsDialog(context),
-                  child: const SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Icon(
-                      Icons.ac_unit,
-                      color: AppColors.onPrimary,
-                      size: 22,
-                    ),
-                  ),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.pageMargin,
+          topPad + AppSpacing.lg,
+          AppSpacing.pageMargin,
+          AppSpacing.xl,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const FrostLogoButton(
+                  size: 40,
+                  iconSize: 22,
+                  borderRadius: AppRadius.md,
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      storeName.isEmpty ? 'Dapur Beku' : storeName,
-                      style: AppText.headlineMd(color: AppColors.onPrimary),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      formatLongDate(DateTime.now()),
-                      style: AppText.labelMd(
-                        color: AppColors.onPrimaryContainer,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Material(
-                color: AppColors.primary,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onNotificationTap,
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        const Icon(
-                          Icons.notifications_outlined,
-                          color: AppColors.onPrimary,
-                          size: 22,
-                        ),
-                        if (hasUnreadAlert)
-                          Positioned(
-                            top: 10,
-                            right: 10,
-                            child: Container(
-                              width: 10,
-                              height: 10,
-                              decoration: const BoxDecoration(
-                                color: AppColors.accent,
-                                shape: BoxShape.circle,
-                              ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Semantics(
+                    container: true,
+                    label: headerSemantics,
+                    child: ExcludeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppInfo.appName,
+                            style: AppText.headlineMd(
+                              context,
+                              color: palette.headerOn,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (bottomChild != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            bottomChild!,
-          ],
-        ],
-      ),
-    );
-  }
-
-  void _showAboutUsDialog(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: const Icon(
-                Icons.ac_unit,
-                color: AppColors.onPrimary,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            const Text('Tentang Dapur Beku'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Dapur Beku Seller App',
-              style: AppText.titleMd(color: AppColors.primary),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Versi 1.0.0 • Agentic UMKM Frozen Food',
-              style: AppText.labelMd(),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Aplikasi asisten pintar untuk membantu penjual frozen food mengelola stok freezer secara real-time, menerima rekap pesanan otomatis dari WhatsApp, memverifikasi bukti transfer dengan AI Vision, dan mengatur jadwal kirim serta restock.',
-              style: AppText.bodyMd(color: AppColors.onSurface),
-            ),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Bottom navigation bar melayang 5-tab (Beranda, Stok, Settings, Order, Jadwal)
-/// dengan efek glass & indikator pill bergeser seperti desain Stitch.
-class FloatingGlassNav extends StatelessWidget {
-  const FloatingGlassNav({
-    super.key,
-    required this.currentIndex,
-    required this.onSelect,
-  });
-
-  final int currentIndex;
-  final ValueChanged<int> onSelect;
-
-  static const _items = [
-    (icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Beranda'),
-    (
-      icon: Icons.inventory_2_outlined,
-      activeIcon: Icons.inventory_2,
-      label: 'Stok',
-    ),
-    (
-      icon: Icons.settings_outlined,
-      activeIcon: Icons.settings,
-      label: 'Settings',
-    ),
-    (
-      icon: Icons.receipt_long_outlined,
-      activeIcon: Icons.receipt_long,
-      label: 'Order',
-    ),
-    (
-      icon: Icons.calendar_today_outlined,
-      activeIcon: Icons.calendar_today,
-      label: 'Jadwal',
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final bottomPad = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad + 8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceLowest.withValues(alpha: 0.90),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: AppColors.outlineVariant.withValues(alpha: 0.7),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.10),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final slotWidth = constraints.maxWidth / _items.length;
-                return Stack(
-                  children: [
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 240),
-                      curve: Curves.easeOutCubic,
-                      left: currentIndex * slotWidth,
-                      top: 0,
-                      bottom: 0,
-                      width: slotWidth,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.secondaryContainer,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: List.generate(_items.length, (i) {
-                        final item = _items[i];
-                        final active = i == currentIndex;
-                        final color = active
-                            ? AppColors.onSecondaryContainer
-                            : AppColors.onSurfaceVariant;
-                        return Expanded(
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: () => onSelect(i),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    active ? item.activeIcon : item.icon,
-                                    size: 21,
-                                    color: color,
+                          if (storeLabel != null)
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.storefront_outlined,
+                                  size: 14,
+                                  color: palette.headerOn.withValues(
+                                    alpha: 0.9,
                                   ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    item.label,
-                                    style: AppText.labelSm(color: color),
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                Expanded(
+                                  child: Text(
+                                    storeLabel,
+                                    style: AppText.labelLg(
+                                      context,
+                                      color: palette.headerOn.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
+                          Text(
+                            dateLabel,
+                            style: AppText.labelMd(
+                              context,
+                              color: palette.headerOnMuted,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        );
-                      }),
+                        ],
+                      ),
                     ),
-                  ],
-                );
-              },
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Semantics(
+                  button: true,
+                  label: 'Buka notifikasi',
+                  child: Material(
+                    color: palette.headerControlBg,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: notifController == null
+                          ? null
+                          : () => showNotificationCenterSheet(
+                              context,
+                              controller: notifController,
+                              onNavigateTab: scope!.onNavigateTab,
+                            ),
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.center,
+                          children: [
+                            Icon(
+                              Icons.notifications_outlined,
+                              color: palette.headerOn,
+                              size: 22,
+                            ),
+                            if (unreadCount > 0)
+                              Positioned(
+                                top: 4,
+                                right: 4,
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 18,
+                                    minHeight: 18,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: palette.error,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: palette.headerControlBg,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    badgeText,
+                                    style: AppText.monoMd(
+                                      context,
+                                      color: colorScheme.onError,
+                                      size: 10,
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
+            if (bottomChild != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              bottomChild!,
+            ],
+          ],
         ),
       ),
     );
@@ -323,19 +219,20 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final (bg, fg) = switch (tone) {
-      BadgeTone.error => (AppColors.errorContainer, AppColors.onErrorContainer),
+      BadgeTone.error => (palette.errorContainer, palette.onErrorContainer),
       BadgeTone.warning => (
-        AppColors.warningContainer,
-        AppColors.onWarningContainer,
+        palette.warningContainer,
+        palette.onWarningContainer,
       ),
       BadgeTone.success => (
-        AppColors.successContainer,
-        AppColors.onSuccessContainer,
+        palette.successContainer,
+        palette.onSuccessContainer,
       ),
       BadgeTone.info => (
-        AppColors.secondaryContainer,
-        AppColors.onSecondaryContainer,
+        palette.secondaryContainer,
+        palette.onSecondaryContainer,
       ),
     };
 
@@ -350,7 +247,7 @@ class StatusPill extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: fg),
           const SizedBox(width: 4),
-          Text(label, style: AppText.labelMd(color: fg)),
+          Text(label, style: AppText.labelMd(context, color: fg)),
         ],
       ),
     );
@@ -371,11 +268,12 @@ class SurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = Container(
+    final palette = context.palette;
+    return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
+        color: palette.surfaceLowest,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.outlineVariant),
+        border: Border.all(color: palette.outlineVariant),
       ),
       child: Material(
         color: Colors.transparent,
@@ -387,7 +285,6 @@ class SurfaceCard extends StatelessWidget {
         ),
       ),
     );
-    return card;
   }
 }
 
@@ -408,11 +305,19 @@ class EmptyStateCard extends StatelessWidget {
     return SurfaceCard(
       child: Column(
         children: [
-          Icon(icon, size: 32, color: AppColors.outline),
+          Icon(icon, size: 32, color: context.palette.outline),
           const SizedBox(height: AppSpacing.sm),
-          Text(title, style: AppText.titleMd(), textAlign: TextAlign.center),
+          Text(
+            title,
+            style: AppText.titleMd(context),
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: AppSpacing.xs),
-          Text(subtitle, style: AppText.bodyMd(), textAlign: TextAlign.center),
+          Text(
+            subtitle,
+            style: AppText.bodyMd(context),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );

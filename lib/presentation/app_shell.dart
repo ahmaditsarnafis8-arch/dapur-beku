@@ -1,32 +1,79 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/models/app_notification.dart';
 import '../state/app_controller.dart';
+import '../state/notification_controller.dart';
+import '../state/theme_controller.dart';
+import 'app_tabs.dart';
 import 'screens/beranda_screen.dart';
 import 'screens/jadwal_screen.dart';
 import 'screens/order_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stok_screen.dart';
-import 'widgets/ai_assistive_button.dart';
 import 'widgets/app_chrome.dart';
+import 'widgets/draggable_assistive_button.dart';
+import 'widgets/notification_center_sheet.dart';
 import 'widgets/notifications_sheet.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.controller});
+  const AppShell({
+    super.key,
+    required this.controller,
+    required this.notificationController,
+    required this.themeController,
+  });
 
   final AppController controller;
+  final NotificationController notificationController;
+  final ThemeController themeController;
 
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> {
-  int _index = 0;
-  Offset? _orbOffset;
+  int _index = AppTabs.beranda;
+  StreamSubscription<AppNotification>? _notifSub;
 
   @override
   void initState() {
     super.initState();
     widget.controller.start();
+    _bindNotifications();
+  }
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.notificationController != widget.notificationController) {
+      _notifSub?.cancel();
+      _bindNotifications();
+    }
+  }
+
+  void _bindNotifications() {
+    widget.notificationController.start(
+      onNotificationTap: () {
+        if (mounted) _setTab(AppTabs.order);
+      },
+    );
+    _notifSub = widget.notificationController.onForegroundOrderNew.listen((
+      notif,
+    ) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${notif.title}: ${notif.body}')),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _notifSub?.cancel();
+    super.dispose();
   }
 
   void _setTab(int i) => setState(() => _index = i);
@@ -36,88 +83,65 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.controller,
-      builder: (context, _) {
-        if (widget.controller.isLoading &&
-            widget.controller.products.isEmpty &&
-            widget.controller.orders.isEmpty) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final overlayStyle =
+        (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+            .copyWith(statusBarColor: Colors.transparent);
 
-        final pages = [
-          BerandaScreen(
-            controller: widget.controller,
-            onNavigateTab: _setTab,
-            onNotificationTap: _openNotifications,
-          ),
-          StokScreen(
-            controller: widget.controller,
-            onNotificationTap: _openNotifications,
-          ),
-          SettingsScreen(
-            controller: widget.controller,
-            onNotificationTap: _openNotifications,
-          ),
-          OrderScreen(
-            controller: widget.controller,
-            onNotificationTap: _openNotifications,
-          ),
-          JadwalScreen(
-            controller: widget.controller,
-            onNotificationTap: _openNotifications,
-          ),
-        ];
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          if (widget.controller.isLoading &&
+              widget.controller.products.isEmpty &&
+              widget.controller.orders.isEmpty) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
 
-        final showOrb =
-            widget.controller.settings.stockAlertEnabled ||
-            widget.controller.settings.overOrderAlertEnabled;
+          final pages = [
+            BerandaScreen(
+              controller: widget.controller,
+              onNavigateTab: _setTab,
+              onNotificationTap: _openNotifications,
+            ),
+            StokScreen(
+              controller: widget.controller,
+              onNotificationTap: _openNotifications,
+            ),
+            SettingsScreen(
+              controller: widget.controller,
+              themeController: widget.themeController,
+              onNotificationTap: _openNotifications,
+            ),
+            OrderScreen(
+              controller: widget.controller,
+              onNotificationTap: _openNotifications,
+            ),
+            JadwalScreen(
+              controller: widget.controller,
+              onNotificationTap: _openNotifications,
+            ),
+          ];
 
-        return Scaffold(
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              const orbSize = 54.0;
-              final pad = MediaQuery.paddingOf(context);
-              final maxX = (constraints.maxWidth - orbSize - 8).clamp(
-                8.0,
-                2000.0,
-              );
-              final minY = pad.top + 8;
-              final maxY = (constraints.maxHeight - orbSize - pad.bottom - 90)
-                  .clamp(minY, 2000.0);
+          final showOrb =
+              widget.controller.settings.stockAlertEnabled ||
+              widget.controller.settings.overOrderAlertEnabled;
 
-              final pos =
-                  _orbOffset ??
-                  Offset(
-                    constraints.maxWidth - orbSize - 16,
-                    constraints.maxHeight - orbSize - pad.bottom - 96,
-                  );
-              final clampedX = pos.dx.clamp(8.0, maxX);
-              final clampedY = pos.dy.clamp(minY, maxY);
-
-              return Stack(
+          return Scaffold(
+            body: NotificationScope(
+              controller: widget.notificationController,
+              onNavigateTab: _setTab,
+              child: Stack(
                 children: [
                   IndexedStack(index: _index, children: pages),
                   if (showOrb)
-                    Positioned(
-                      left: clampedX,
-                      top: clampedY,
-                      child: GestureDetector(
-                        onPanUpdate: (details) {
-                          setState(() {
-                            final current = _orbOffset ?? pos;
-                            _orbOffset = Offset(
-                              (current.dx + details.delta.dx).clamp(8.0, maxX),
-                              (current.dy + details.delta.dy).clamp(minY, maxY),
-                            );
-                          });
-                        },
-                        child: AiAssistiveButton(
-                          controller: widget.controller,
-                          onNavigateTab: _setTab,
-                        ),
+                    Positioned.fill(
+                      child: DraggableAssistiveButton(
+                        controller: widget.controller,
+                        onNavigateTab: _setTab,
                       ),
                     ),
                   Positioned(
@@ -130,11 +154,11 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ),
                 ],
-              );
-            },
-          ),
-        );
-      },
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

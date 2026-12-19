@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/hitl_approval.dart';
+import '../../data/models/order_record.dart';
 import '../../data/models/product.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
+import '../widgets/payment_widgets.dart';
 
 class BerandaScreen extends StatelessWidget {
   const BerandaScreen({
@@ -23,6 +25,7 @@ class BerandaScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final attention = controller.attentionProducts;
     final deliveries = controller.todayDeliveries;
     final approvals = controller.pendingApprovals;
@@ -35,8 +38,6 @@ class BerandaScreen extends StatelessWidget {
         children: [
           FrostHeader(
             storeName: controller.settings.storeName,
-            hasUnreadAlert: approvals.isNotEmpty || attention.isNotEmpty,
-            onNotificationTap: onNotificationTap ?? () => onNavigateTab(3),
             bottomChild: _SummaryCard(controller: controller),
           ),
           Padding(
@@ -133,7 +134,8 @@ class BerandaScreen extends StatelessWidget {
                                           ? formatTime(order.createdAt)
                                           : order.scheduledTime,
                                       style: AppText.monoMd(
-                                        color: AppColors.primary,
+                                        context,
+                                        color: palette.primary,
                                         weight: FontWeight.w600,
                                       ),
                                     ),
@@ -141,7 +143,7 @@ class BerandaScreen extends StatelessWidget {
                                     Expanded(
                                       child: Text(
                                         '${order.customerName} (WA)',
-                                        style: AppText.titleMd(),
+                                        style: AppText.titleMd(context),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -151,7 +153,7 @@ class BerandaScreen extends StatelessWidget {
                                 const SizedBox(height: AppSpacing.xs),
                                 Text(
                                   order.itemsSummary,
-                                  style: AppText.bodyMd(),
+                                  style: AppText.bodyMd(context),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -176,7 +178,7 @@ class BerandaScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
 
                 // Section 3: Jadwal Restock
-                Text('Jadwal Restock', style: AppText.titleMd()),
+                Text('Jadwal Restock', style: AppText.titleMd(context)),
                 const SizedBox(height: AppSpacing.md),
                 SurfaceCard(
                   child: Column(
@@ -188,12 +190,12 @@ class BerandaScreen extends StatelessWidget {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: AppColors.secondaryContainer,
+                              color: palette.secondaryContainer,
                               borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.inventory_outlined,
-                              color: AppColors.onSecondaryContainer,
+                              color: palette.onSecondaryContainer,
                             ),
                           ),
                           const SizedBox(width: AppSpacing.md),
@@ -203,13 +205,13 @@ class BerandaScreen extends StatelessWidget {
                               children: [
                                 Text(
                                   'Belanja Supplier Utama',
-                                  style: AppText.titleMd(),
+                                  style: AppText.titleMd(context),
                                 ),
                                 Text(
                                   restocks.isEmpty
                                       ? 'Stok terpantau aman'
                                       : '${restocks.length} saran restock aktif dari AI',
-                                  style: AppText.bodyMd(),
+                                  style: AppText.bodyMd(context),
                                 ),
                               ],
                             ),
@@ -221,7 +223,10 @@ class BerandaScreen extends StatelessWidget {
                         attention.isEmpty
                             ? 'Belum ada produk habis atau menipis yang perlu dibeli.'
                             : '${attention.length} produk yang habis & menipis sudah masuk catatan restock.',
-                        style: AppText.bodyMd(color: AppColors.onSurface),
+                        style: AppText.bodyMd(
+                          context,
+                          color: palette.onSurface,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Row(
@@ -239,8 +244,8 @@ class BerandaScreen extends StatelessWidget {
                           const SizedBox(width: AppSpacing.sm),
                           FilledButton.tonal(
                             style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.secondaryContainer,
-                              foregroundColor: AppColors.onSecondaryContainer,
+                              backgroundColor: palette.secondaryContainer,
+                              foregroundColor: palette.onSecondaryContainer,
                             ),
                             onPressed: () => onNavigateTab(4),
                             child: const Text('Atur Restock'),
@@ -266,17 +271,19 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return SurfaceCard(
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Total Pendapatan', style: AppText.labelLg()),
+              Text('Total Pendapatan', style: AppText.labelLg(context)),
               Text(
                 formatRupiah(controller.totalRevenue),
                 style: AppText.monoMd(
-                  color: AppColors.primary,
+                  context,
+                  color: palette.primary,
                   size: 16,
                   weight: FontWeight.w700,
                 ),
@@ -318,15 +325,15 @@ class _MetricTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
+        color: context.palette.surfaceLow,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppText.labelMd()),
+          Text(label, style: AppText.labelMd(context)),
           const SizedBox(height: 2),
-          Text(value, style: AppText.displayMobile()),
+          Text(value, style: AppText.displayMobile(context)),
         ],
       ),
     );
@@ -349,7 +356,7 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(child: Text(title, style: AppText.titleMd())),
+        Expanded(child: Text(title, style: AppText.titleMd(context))),
         TextButton.icon(
           onPressed: onAction,
           iconAlignment: IconAlignment.end,
@@ -383,11 +390,11 @@ class _StockAttentionRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(product.nama, style: AppText.titleMd()),
+                  Text(product.nama, style: AppText.titleMd(context)),
                   const SizedBox(height: 2),
                   Text(
                     'Sisa ${product.readyStock} ${product.satuan} • Dipesan ${product.bookedStock}',
-                    style: AppText.monoMd(),
+                    style: AppText.monoMd(context),
                   ),
                 ],
               ),
@@ -413,6 +420,16 @@ class _HitlCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final order = controller.orderById(approval.orderId);
+    final orderTotal = order?.totalAmount ?? approval.expectedAmount;
+    final canApprove = approval.isExactMatchFor(orderTotal);
+    final disabledLabel =
+        approval.detectedAmount > 0 && approval.detectedAmount < orderTotal
+        ? 'Nominal kurang'
+        : 'Nominal sesuai belum cocok';
+    final disabledReason = approval.rejectReasonOrSuggestedFor(orderTotal);
+
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -422,28 +439,39 @@ class _HitlCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${approval.orderCode} • ${approval.customerName}',
-                  style: AppText.titleMd(),
+                  style: AppText.titleMd(context),
                 ),
               ),
-              StatusPill(
-                label: approval.statusCocok,
-                icon: approval.isMatch
-                    ? Icons.verified_outlined
-                    : Icons.warning_amber_rounded,
-                tone: approval.isMatch ? BadgeTone.success : BadgeTone.error,
+              const SizedBox(width: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  PaymentMethodPill(
+                    method: order?.paymentMethod ?? PaymentMethod.transfer,
+                  ),
+                  StatusPill(
+                    label: approval.statusCocok,
+                    icon: canApprove
+                        ? Icons.verified_outlined
+                        : Icons.warning_amber_rounded,
+                    tone: canApprove ? BadgeTone.success : BadgeTone.error,
+                  ),
+                ],
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(approval.itemsSummary, style: AppText.bodyMd()),
+          Text(approval.itemsSummary, style: AppText.bodyMd(context)),
           if (approval.aiNotes.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
               approval.aiNotes,
               style: AppText.labelMd(
-                color: approval.isMatch
-                    ? AppColors.onSuccessContainer
-                    : AppColors.onErrorContainer,
+                context,
+                color: canApprove
+                    ? palette.onSuccessContainer
+                    : palette.onErrorContainer,
               ),
             ),
           ],
@@ -452,13 +480,14 @@ class _HitlCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Tagihan ${formatRupiah(approval.expectedAmount)}',
-                style: AppText.monoMd(),
+                'Tagihan ${formatRupiah(orderTotal)}',
+                style: AppText.monoMd(context),
               ),
               Text(
                 'Terbaca ${formatRupiah(approval.detectedAmount)}',
                 style: AppText.monoMd(
-                  color: AppColors.primary,
+                  context,
+                  color: palette.primary,
                   weight: FontWeight.w700,
                 ),
               ),
@@ -468,42 +497,43 @@ class _HitlCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: FilledButton.icon(
-                  style: approval.isMatch
-                      ? null
-                      : FilledButton.styleFrom(
-                          backgroundColor: AppColors.surfaceHigh,
-                          foregroundColor: AppColors.onSurfaceVariant,
-                        ),
-                  onPressed: () async {
-                    if (!approval.isMatch) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Nominal kurang (terbaca ${formatRupiah(approval.detectedAmount)} dari ${formatRupiah(approval.expectedAmount)}). Tidak dapat di-approve!',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-                    final err = await controller.approveHitlOnly(approval);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          err ??
-                              'Pembayaran ${approval.orderCode} disetujui (LUNAS).',
-                        ),
+                child: canApprove
+                    ? FilledButton.icon(
+                        onPressed: () async {
+                          final err = await controller.approveHitlOnly(
+                            approval,
+                          );
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                err ??
+                                    'Pembayaran ${approval.orderCode} disetujui (LUNAS).',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.check_circle_outline, size: 18),
+                        label: const Text('Terima'),
+                      )
+                    : DisabledTapButton(
+                        label: disabledLabel,
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                disabledReason.isEmpty
+                                    ? 'Nominal transfer belum cocok.'
+                                    : disabledReason,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.check_circle_outline, size: 18),
-                  label: Text(approval.isMatch ? 'Terima' : 'Nominal Kurang'),
-                ),
               ),
               const SizedBox(width: AppSpacing.sm),
               OutlinedButton(
-                onPressed: () => _showRejectDialog(context),
+                onPressed: () => _showRejectDialog(context, orderTotal),
                 child: const Text('Tolak'),
               ),
             ],
@@ -513,8 +543,10 @@ class _HitlCard extends StatelessWidget {
     );
   }
 
-  Future<void> _showRejectDialog(BuildContext context) async {
-    final reasonCtrl = TextEditingController();
+  Future<void> _showRejectDialog(BuildContext context, int orderTotal) async {
+    final reasonCtrl = TextEditingController(
+      text: approval.rejectReasonOrSuggestedFor(orderTotal),
+    );
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -523,7 +555,7 @@ class _HitlCard extends StatelessWidget {
           controller: reasonCtrl,
           decoration: const InputDecoration(
             labelText: 'Alasan penolakan',
-            hintText: 'Contoh: Nominal kurang Rp5.000',
+            hintText: 'Contoh: Nominal kurang Rp 5.000',
           ),
         ),
         actions: [
@@ -558,20 +590,21 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.errorContainer,
+        color: palette.errorContainer,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: AppColors.onErrorContainer),
+          Icon(Icons.error_outline, color: palette.onErrorContainer),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
-              style: AppText.bodyMd(color: AppColors.onErrorContainer),
+              style: AppText.bodyMd(context, color: palette.onErrorContainer),
             ),
           ),
           TextButton(onPressed: onRetry, child: const Text('Coba lagi')),

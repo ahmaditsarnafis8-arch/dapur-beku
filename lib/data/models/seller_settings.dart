@@ -17,6 +17,9 @@ class SellerSettings {
     required this.staticQris,
     required this.shopeepayToken,
     required this.shopeepayStoreId,
+    this.acceptCash = true,
+    this.acceptTransfer = true,
+    this.transferAutoApprove = true,
   });
 
   final String id;
@@ -36,6 +39,9 @@ class SellerSettings {
   final String staticQris;
   final String shopeepayToken;
   final String shopeepayStoreId;
+  final bool acceptCash;
+  final bool acceptTransfer;
+  final bool transferAutoApprove;
 
   bool get isWaConnected => waStatus == 'connected';
   bool get isWaPairing => waStatus == 'pairing';
@@ -60,6 +66,9 @@ class SellerSettings {
     staticQris: '',
     shopeepayToken: '',
     shopeepayStoreId: '',
+    acceptCash: true,
+    acceptTransfer: true,
+    transferAutoApprove: true,
   );
 
   factory SellerSettings.fromMap(Map<String, dynamic> map) {
@@ -81,6 +90,9 @@ class SellerSettings {
       staticQris: map['static_qris'] as String? ?? '',
       shopeepayToken: map['shopeepay_token'] as String? ?? '',
       shopeepayStoreId: map['shopeepay_store_id'] as String? ?? '',
+      acceptCash: map['accept_cash'] as bool? ?? true,
+      acceptTransfer: map['accept_transfer'] as bool? ?? true,
+      transferAutoApprove: map['transfer_auto_approve'] as bool? ?? true,
     );
   }
 }

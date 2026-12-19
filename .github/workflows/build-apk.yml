@@ -45,12 +45,14 @@ jobs:
             sed -i 's|compileOptions {|compileOptions {\n        isCoreLibraryDesugaringEnabled = true|' "$GRADLE"
             printf '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")\n}\n' >> "$GRADLE"
           fi
-
       - name: Install dependencies
         run: flutter pub get
 
       - name: Analyze Dart code
-        run: flutter analyze --no-fatal-infos lib
+        run: flutter analyze --no-fatal-infos lib test
+
+      - name: Run unit tests
+        run: flutter test
 
       - name: Build Release APK
         run: |

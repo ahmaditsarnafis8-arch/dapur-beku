@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
-import '../../core/utils/content_guard.dart';
+import '../../core/utils/content_filter.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
+import '../../state/theme_controller.dart';
 import '../widgets/app_chrome.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.controller,
+    required this.themeController,
     this.onNotificationTap,
   });
 
   final AppController controller;
+  final ThemeController themeController;
   final VoidCallback? onNotificationTap;
 
   @override
@@ -28,12 +31,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _personaCtrl = TextEditingController();
   bool _requestingCode = false;
   bool _savingPersona = false;
+  String? _personaError;
 
   @override
   void initState() {
     super.initState();
     _waPhoneCtrl.text = widget.controller.settings.waPhone;
     _personaCtrl.text = widget.controller.settings.aiPersona;
+    _personaCtrl.addListener(_onPersonaChanged);
+  }
+
+  void _onPersonaChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (_personaError != null) _personaError = null;
+    });
   }
 
   @override
@@ -51,6 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    _personaCtrl.removeListener(_onPersonaChanged);
     _waPhoneCtrl.dispose();
     _personaCtrl.dispose();
     super.dispose();
@@ -63,11 +76,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final s = widget.controller.settings;
     final p = widget.controller.profile;
-    final ownerDisplay = (p?.ownerName?.isNotEmpty ?? false)
-        ? '${p!.ownerName} • Pemilik'
+    final ownerName = p?.ownerName?.trim() ?? '';
+    final ownerDisplay = ownerName.isNotEmpty
+        ? '$ownerName • Pemilik'
         : 'Pemilik Toko';
+    final storeDisplay = s.storeName.trim();
+    final emailDisplay = p?.email ?? '';
+    final profileSubtitle = [
+      if (storeDisplay.isNotEmpty) storeDisplay,
+      if (emailDisplay.isNotEmpty) emailDisplay,
+    ].join(' • ');
     final monthly = widget.controller.monthlySalesSummary.entries.toList();
 
     return RefreshIndicator(
@@ -75,11 +96,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(
-            storeName: s.storeName,
-            hasUnreadAlert: widget.controller.pendingApprovals.isNotEmpty,
-            onNotificationTap: widget.onNotificationTap,
-          ),
+          FrostHeader(storeName: s.storeName),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
@@ -90,7 +107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Settings', style: AppText.headlineMd()),
+                Text('Settings', style: AppText.headlineMd(context)),
                 const SizedBox(height: AppSpacing.md),
 
                 // Profil Penjual
@@ -99,10 +116,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: palette.primary,
                         child: Text(
-                          initialsOf(p?.ownerName ?? s.storeName),
-                          style: AppText.titleMd(color: AppColors.onPrimary),
+                          initialsOf(
+                            ownerName.isNotEmpty ? ownerName : s.storeName,
+                          ),
+                          style: AppText.titleMd(
+                            context,
+                            color: palette.onPrimary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
@@ -110,10 +132,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(ownerDisplay, style: AppText.titleMd()),
+                            Text(ownerDisplay, style: AppText.titleMd(context)),
                             Text(
-                              '${s.storeName} • ${p?.email ?? ''}',
-                              style: AppText.bodyMd(),
+                              profileSubtitle,
+                              style: AppText.bodyMd(context),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -134,7 +156,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Bot WhatsApp Penjual', style: AppText.titleMd()),
+                    Text(
+                      'Bot WhatsApp Penjual',
+                      style: AppText.titleMd(context),
+                    ),
                     StatusPill(
                       label: s.isWaConnected
                           ? 'Terhubung'
@@ -161,12 +186,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: AppColors.secondaryContainer,
+                              color: palette.secondaryContainer,
                               borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.smart_toy_outlined,
-                              color: AppColors.onSecondaryContainer,
+                              color: palette.onSecondaryContainer,
                             ),
                           ),
                           const SizedBox(width: AppSpacing.md),
@@ -176,13 +201,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               children: [
                                 Text(
                                   'FrostBot WA Seller',
-                                  style: AppText.titleMd(),
+                                  style: AppText.titleMd(context),
                                 ),
                                 Text(
                                   s.waPhone.isEmpty
                                       ? 'Belum ada nomor tertaut'
                                       : displayWaPhone(s.waPhone),
-                                  style: AppText.monoMd(),
+                                  style: AppText.monoMd(context),
                                 ),
                               ],
                             ),
@@ -203,11 +228,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: AppSpacing.md),
                       const Divider(),
                       const SizedBox(height: AppSpacing.md),
-                      Text('Tautkan Nomor Bot WA', style: AppText.labelLg()),
+                      Text(
+                        'Tautkan Nomor Bot WA',
+                        style: AppText.labelLg(context),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         'Masukkan nomor WhatsApp untuk mendapatkan kode tautan 8 digit dari server bot.',
-                        style: AppText.bodyMd(),
+                        style: AppText.bodyMd(context),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Row(
@@ -233,7 +261,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     if (mounted) {
                                       setState(() => _requestingCode = false);
                                       _snack(
-                                        err ?? 'Meminta kode pairing ke server bot...',
+                                        err ??
+                                            'Meminta kode pairing ke server bot...',
                                       );
                                     }
                                   },
@@ -247,7 +276,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Container(
                           padding: const EdgeInsets.all(AppSpacing.md),
                           decoration: BoxDecoration(
-                            color: AppColors.secondaryContainer,
+                            color: palette.secondaryContainer,
                             borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                           child: Column(
@@ -260,7 +289,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   Text(
                                     s.waPairingCode,
                                     style: AppText.monoMd(
-                                      color: AppColors.primary,
+                                      context,
+                                      color: palette.primary,
                                       size: 22,
                                       weight: FontWeight.w700,
                                     ),
@@ -281,7 +311,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               Text(
                                 'Buka WhatsApp > Perangkat Tertaut > Tautkan dengan nomor telepon, lalu masukkan kode di atas.',
                                 style: AppText.labelMd(
-                                  color: AppColors.onSecondaryContainer,
+                                  context,
+                                  color: palette.onSecondaryContainer,
                                 ),
                               ),
                             ],
@@ -293,63 +324,160 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: AppSpacing.section),
 
-                // Preferensi Agent AI
-                Text('Preferensi Agent AI', style: AppText.titleMd()),
+                // Tampilan
+                Text('Tampilan', style: AppText.titleMd(context)),
                 const SizedBox(height: AppSpacing.md),
                 SurfaceCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Gaya Bahasa Bot', style: AppText.labelLg()),
+                      Text('Tema Aplikasi', style: AppText.labelLg(context)),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Pilih tampilan terang, gelap, atau ikuti pengaturan perangkat.',
+                        style: AppText.bodyMd(context),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      ListenableBuilder(
+                        listenable: widget.themeController,
+                        builder: (context, _) {
+                          return SegmentedButton<ThemeMode>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.system,
+                                icon: Icon(Icons.brightness_auto, size: 18),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('Sistem', maxLines: 1),
+                                ),
+                              ),
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.light,
+                                icon: Icon(Icons.light_mode, size: 18),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('Terang', maxLines: 1),
+                                ),
+                              ),
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.dark,
+                                icon: Icon(Icons.dark_mode, size: 18),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('Gelap', maxLines: 1),
+                                ),
+                              ),
+                            ],
+                            selected: {widget.themeController.mode},
+                            onSelectionChanged: (selection) {
+                              if (selection.isNotEmpty) {
+                                widget.themeController.setMode(selection.first);
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.section),
+
+                // Preferensi Agent AI
+                Text('Preferensi Agent AI', style: AppText.titleMd(context)),
+                const SizedBox(height: AppSpacing.md),
+                SurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Gaya Bahasa Bot', style: AppText.labelLg(context)),
                       const SizedBox(height: 4),
                       Text(
                         'Tulis gaya bahasa yang kamu inginkan. Perubahan langsung berlaku di chat WA berikutnya.',
-                        style: AppText.bodyMd(),
+                        style: AppText.bodyMd(context),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       TextField(
                         controller: _personaCtrl,
                         maxLines: 3,
-                        decoration: const InputDecoration(
-                          hintText: 'Contoh: Ramah, santai, panggil Kak/Bunda, pakai sedikit emoji, jawab singkat.',
+                        decoration: InputDecoration(
+                          hintText:
+                              'Contoh: Ramah, santai, panggil Kak/Bunda, pakai sedikit emoji, jawab singkat.',
+                          errorText: _personaError,
+                          errorMaxLines: 2,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: FilledButton.icon(
-                          onPressed: _savingPersona
-                              ? null
-                              : () async {
-                                  final guardErr = ContentGuard.validatePersona(
-                                    _personaCtrl.text,
-                                  );
-                                  if (guardErr != null) {
-                                    _snack(guardErr);
-                                    return;
-                                  }
-                                  setState(() => _savingPersona = true);
-                                  final err = await widget.controller
-                                      .updateSettings({
-                                        'ai_persona': _personaCtrl.text.trim(),
-                                      });
-                                  if (mounted) {
-                                    setState(() => _savingPersona = false);
-                                    _snack(
-                                      err ?? 'Gaya bahasa bot diperbarui.',
-                                    );
-                                  }
-                                },
-                          icon: const Icon(Icons.save_outlined, size: 18),
-                          label: const Text('Simpan Gaya Bahasa'),
-                        ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Builder(
+                            builder: (_) {
+                              final len = ContentFilter.sanitizeText(
+                                _personaCtrl.text,
+                              ).length;
+                              final overLimit =
+                                  len > ContentFilter.maxPersonaLength;
+                              return Text(
+                                '$len/${ContentFilter.maxPersonaLength}',
+                                style: AppText.monoMd(
+                                  context,
+                                  size: 12,
+                                  color: overLimit
+                                      ? palette.error
+                                      : palette.onSurfaceVariant,
+                                ),
+                              );
+                            },
+                          ),
+                          FilledButton.icon(
+                            onPressed: _savingPersona
+                                ? null
+                                : () async {
+                                    final validationError =
+                                        ContentFilter.validateAiPersona(
+                                          _personaCtrl.text,
+                                        );
+                                    if (validationError != null) {
+                                      setState(
+                                        () => _personaError = validationError,
+                                      );
+                                      return;
+                                    }
+
+                                    setState(() {
+                                      _personaError = null;
+                                      _savingPersona = true;
+                                    });
+                                    final err = await widget.controller
+                                        .updateAiPersona(_personaCtrl.text);
+                                    if (!mounted) return;
+                                    setState(() {
+                                      _savingPersona = false;
+                                      if (err != null) {
+                                        _personaError = err;
+                                      } else {
+                                        _personaCtrl.text =
+                                            ContentFilter.sanitizeText(
+                                              _personaCtrl.text,
+                                            );
+                                      }
+                                    });
+                                    if (err == null) {
+                                      _snack('Gaya bahasa bot diperbarui.');
+                                    }
+                                  },
+                            icon: const Icon(Icons.save_outlined, size: 18),
+                            label: const Text('Simpan Gaya Bahasa'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: AppSpacing.md),
                       const Divider(),
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         'Mode Respon Bot ke Pembeli',
-                        style: AppText.labelLg(),
+                        style: AppText.labelLg(context),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Wrap(
@@ -374,31 +502,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           'Alert Stok Berlebih & Habis',
-                          style: AppText.labelLg(),
+                          style: AppText.labelLg(context),
                         ),
                         subtitle: Text(
                           'Tampilkan saran AI di tombol AssistiveTouch',
-                          style: AppText.bodyMd(),
+                          style: AppText.bodyMd(context),
                         ),
                         value: s.stockAlertEnabled,
-                        onChanged: (v) => widget.controller.updateSettings({
-                          'stock_alert_enabled': v,
-                        }),
+                        onChanged: (v) async {
+                          final err = await widget.controller.updateSettings({
+                            'stock_alert_enabled': v,
+                          });
+                          if (err != null) _snack(err);
+                        },
                       ),
                       SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           'Deteksi Over-Orderan',
-                          style: AppText.labelLg(),
+                          style: AppText.labelLg(context),
                         ),
                         subtitle: Text(
                           'Batas antrean harian: ${s.dailyOrderLimit} order aktif',
-                          style: AppText.bodyMd(),
+                          style: AppText.bodyMd(context),
                         ),
                         value: s.overOrderAlertEnabled,
-                        onChanged: (v) => widget.controller.updateSettings({
-                          'over_order_alert_enabled': v,
-                        }),
+                        onChanged: (v) async {
+                          final err = await widget.controller.updateSettings({
+                            'over_order_alert_enabled': v,
+                          });
+                          if (err != null) _snack(err);
+                        },
                       ),
                     ],
                   ),
@@ -409,7 +543,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Pembayaran untuk Pembeli', style: AppText.titleMd()),
+                    Text(
+                      'Pembayaran untuk Pembeli',
+                      style: AppText.titleMd(context),
+                    ),
                     TextButton(
                       onPressed: () => _openEditPaymentSheet(context),
                       child: const Text('Atur Rekening'),
@@ -423,9 +560,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.account_balance_outlined,
-                            color: AppColors.primary,
+                            color: palette.primary,
                           ),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(
@@ -436,12 +573,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   s.bankAccountNumber.isEmpty
                                       ? 'Instruksi Pembayaran WA'
                                       : 'Transfer ${s.bankName} • ${s.bankAccountNumber}',
-                                  style: AppText.titleMd(),
+                                  style: AppText.titleMd(context),
                                 ),
                                 if (s.bankAccountHolder.isNotEmpty)
                                   Text(
                                     'a.n. ${s.bankAccountHolder}',
-                                    style: AppText.bodyMd(),
+                                    style: AppText.bodyMd(context),
                                   ),
                               ],
                             ),
@@ -450,8 +587,79 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       if (s.paymentInstruction.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.sm),
-                        Text(s.paymentInstruction, style: AppText.bodyMd()),
+                        Text(
+                          s.paymentInstruction,
+                          style: AppText.bodyMd(context),
+                        ),
                       ],
+                      const SizedBox(height: AppSpacing.md),
+                      const Divider(),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Metode Pembayaran',
+                        style: AppText.labelLg(context),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          'Terima Cash',
+                          style: AppText.labelLg(context),
+                        ),
+                        subtitle: Text(
+                          'Order cash langsung diterima dan dibayar saat serah terima',
+                          style: AppText.bodyMd(context),
+                        ),
+                        value: s.acceptCash,
+                        onChanged: (v) async {
+                          if (!v && !s.acceptTransfer) {
+                            _snack('Minimal satu metode pembayaran harus aktif.');
+                            return;
+                          }
+                          final err = await widget.controller
+                              .updatePaymentMethods(acceptCash: v);
+                          if (err != null) _snack(err);
+                        },
+                      ),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          'Terima Transfer',
+                          style: AppText.labelLg(context),
+                        ),
+                        subtitle: Text(
+                          'Pembeli mengirim bukti transfer atau QRIS via WA',
+                          style: AppText.bodyMd(context),
+                        ),
+                        value: s.acceptTransfer,
+                        onChanged: (v) async {
+                          if (!v && !s.acceptCash) {
+                            _snack('Minimal satu metode pembayaran harus aktif.');
+                            return;
+                          }
+                          final err = await widget.controller
+                              .updatePaymentMethods(acceptTransfer: v);
+                          if (err != null) _snack(err);
+                        },
+                      ),
+                      if (s.acceptTransfer)
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'Setujui otomatis jika nominal cocok',
+                            style: AppText.labelLg(context),
+                          ),
+                          subtitle: Text(
+                            'Order transfer langsung lunas bila nominal bukti sama persis',
+                            style: AppText.bodyMd(context),
+                          ),
+                          value: s.transferAutoApprove,
+                          onChanged: (v) async {
+                            final err = await widget.controller
+                                .updatePaymentMethods(transferAutoApprove: v);
+                            if (err != null) _snack(err);
+                          },
+                        ),
                     ],
                   ),
                 ),
@@ -459,7 +667,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SurfaceCard(
                   child: Row(
                     children: [
-                      const Icon(Icons.qr_code_2, color: AppColors.primary),
+                      Icon(Icons.qr_code_2, color: palette.primary),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Column(
@@ -467,15 +675,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           children: [
                             Text(
                               'QRIS Dinamis & Mutasi ShopeePay',
-                              style: AppText.titleMd(),
+                              style: AppText.titleMd(context),
                             ),
                             Text(
                               s.hasQris
                                   ? (s.hasShopeePayAuto
                                         ? 'QRIS Aktif • Cek Mutasi ShopeePay Aktif'
                                         : 'QRIS Dinamis Aktif (cek via bukti foto)')
-                                  : 'Belum diatur, transfer manual tetap aktif',
-                              style: AppText.bodyMd(),
+                                  : 'Belum diatur. Transfer manual tetap aktif',
+                              style: AppText.bodyMd(context),
                             ),
                           ],
                         ),
@@ -490,7 +698,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: AppSpacing.section),
 
                 // Riwayat Penjualan Bulanan
-                Text('Riwayat Penjualan Bulanan', style: AppText.titleMd()),
+                Text(
+                  'Riwayat Penjualan Bulanan',
+                  style: AppText.titleMd(context),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 if (monthly.isEmpty)
                   const EmptyStateCard(
@@ -508,11 +719,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ListTile(
                             title: Text(
                               monthly[i].key,
-                              style: AppText.titleMd(),
+                              style: AppText.titleMd(context),
                             ),
                             subtitle: Text(
                               '${monthly[i].value.count} order • ${formatRupiah(monthly[i].value.revenue)}',
-                              style: AppText.monoMd(),
+                              style: AppText.monoMd(context),
                             ),
                           ),
                         ],
@@ -522,7 +733,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: AppSpacing.section),
 
                 // Akun & Keamanan
-                Text('Akun & Keamanan', style: AppText.titleMd()),
+                Text('Akun & Keamanan', style: AppText.titleMd(context)),
                 const SizedBox(height: AppSpacing.md),
                 SurfaceCard(
                   padding: EdgeInsets.zero,
@@ -530,19 +741,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       ListTile(
                         leading: const Icon(Icons.lock_outline),
-                        title: Text('Ubah Password', style: AppText.labelLg()),
+                        title: Text(
+                          'Ubah Password',
+                          style: AppText.labelLg(context),
+                        ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _openChangePasswordDialog(context),
                       ),
                       const Divider(),
                       ListTile(
-                        leading: const Icon(
-                          Icons.logout,
-                          color: AppColors.error,
-                        ),
+                        leading: Icon(Icons.logout, color: palette.error),
                         title: Text(
                           'Keluar',
-                          style: AppText.labelLg(color: AppColors.error),
+                          style: AppText.labelLg(
+                            context,
+                            color: palette.error,
+                          ),
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => widget.controller.authRepo.signOut(),
@@ -559,133 +773,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _openEditProfileSheet(BuildContext context) async {
-    final ownerCtrl = TextEditingController(
-      text: widget.controller.profile?.ownerName ?? '',
-    );
-    final storeCtrl = TextEditingController(
-      text: widget.controller.settings.storeName,
-    );
-    final phoneCtrl = TextEditingController(
-      text:
-          widget.controller.profile?.storePhone ??
-          widget.controller.settings.waPhone,
-    );
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.pageMargin,
-          0,
-          AppSpacing.pageMargin,
-          MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Edit Profil', style: AppText.headlineMd()),
-            const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: ownerCtrl,
-              decoration: const InputDecoration(labelText: 'Nama Penjual'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: storeCtrl,
-              decoration: const InputDecoration(labelText: 'Nama Toko'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Nomor Telepon Toko',
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton(
-              onPressed: () async {
-                final err = await widget.controller.updateProfile(
-                  ownerName: ownerCtrl.text,
-                  storeName: storeCtrl.text,
-                  storePhone: phoneCtrl.text,
-                );
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                _snack(err ?? 'Profil penjual diperbarui.');
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
+      builder: (ctx) => _EditProfileSheet(
+        controller: widget.controller,
+        onSaved: (msg) => _snack(msg),
       ),
     );
   }
 
   Future<void> _openEditPaymentSheet(BuildContext context) async {
-    final s = widget.controller.settings;
-    final bankCtrl = TextEditingController(text: s.bankName);
-    final accCtrl = TextEditingController(text: s.bankAccountNumber);
-    final holderCtrl = TextEditingController(text: s.bankAccountHolder);
-    final instrCtrl = TextEditingController(text: s.paymentInstruction);
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.pageMargin,
-          0,
-          AppSpacing.pageMargin,
-          MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Atur Rekening Pembayaran', style: AppText.headlineMd()),
-            const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: bankCtrl,
-              decoration: const InputDecoration(labelText: 'Nama Bank'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: accCtrl,
-              decoration: const InputDecoration(labelText: 'Nomor Rekening'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: holderCtrl,
-              decoration: const InputDecoration(labelText: 'Atas Nama'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: instrCtrl,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Pesan Instruksi Bayar (dikirim AI ke pembeli)',
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton(
-              onPressed: () async {
-                final err = await widget.controller.updateSettings({
-                  'bank_name': bankCtrl.text.trim(),
-                  'bank_account_number': accCtrl.text.trim(),
-                  'bank_account_holder': holderCtrl.text.trim(),
-                  'payment_instruction': instrCtrl.text.trim(),
-                });
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                _snack(err ?? 'Pengaturan pembayaran diperbarui.');
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
+      builder: (ctx) => _EditPaymentSheet(
+        controller: widget.controller,
+        onSaved: (msg) => _snack(msg),
       ),
     );
   }
@@ -713,12 +817,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Text(
                 'Atur QRIS Dinamis & Mutasi ShopeePay',
-                style: AppText.headlineMd(),
+                style: AppText.headlineMd(ctx),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Tempel string QRIS statis dari bank atau e-wallet mana pun (BCA, BRI, Dana, GoPay, ShopeePay, dll.) agar bot mengirim QRIS pas nominal.',
-                style: AppText.bodyMd(),
+                style: AppText.bodyMd(ctx),
               ),
               const SizedBox(height: AppSpacing.lg),
               TextField(
@@ -735,7 +839,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Auto-Cek Mutasi ShopeePay', style: AppText.titleMd()),
+                  Text(
+                    'Auto Cek Mutasi ShopeePay',
+                    style: AppText.titleMd(ctx),
+                  ),
                   if (s.hasShopeePayAuto)
                     const StatusPill(
                       label: 'Aktif',
@@ -746,8 +853,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Opsional, kosongkan jika pakai QRIS bank lain atau verifikasi via foto bukti bayar.',
-                style: AppText.bodyMd(),
+                'Opsional. Kosongkan jika pakai QRIS bank lain atau verifikasi via foto bukti bayar.',
+                style: AppText.bodyMd(ctx),
               ),
               const SizedBox(height: AppSpacing.md),
               TextField(
@@ -827,5 +934,276 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
     }
     passCtrl.dispose();
+  }
+}
+
+class _EditProfileSheet extends StatefulWidget {
+  const _EditProfileSheet({required this.controller, required this.onSaved});
+
+  final AppController controller;
+  final ValueChanged<String> onSaved;
+
+  @override
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends State<_EditProfileSheet> {
+  late final TextEditingController _ownerCtrl;
+  late final TextEditingController _storeCtrl;
+  late final TextEditingController _phoneCtrl;
+  String? _storeError;
+  String? _submitError;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownerCtrl = TextEditingController(
+      text: widget.controller.profile?.ownerName ?? '',
+    );
+    _storeCtrl = TextEditingController(
+      text: widget.controller.settings.storeName,
+    );
+    _phoneCtrl = TextEditingController(
+      text:
+          widget.controller.profile?.storePhone ??
+          widget.controller.settings.waPhone,
+    );
+  }
+
+  @override
+  void dispose() {
+    _ownerCtrl.dispose();
+    _storeCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final storeErr = ContentFilter.validateCustomerFacingText(_storeCtrl.text);
+    if (storeErr != null) {
+      setState(() {
+        _storeError = storeErr;
+        _submitError = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _storeError = null;
+      _submitError = null;
+      _saving = true;
+    });
+    final err = await widget.controller.updateProfile(
+      ownerName: _ownerCtrl.text,
+      storeName: _storeCtrl.text,
+      storePhone: _phoneCtrl.text,
+    );
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        _saving = false;
+        _submitError = err;
+      });
+      return;
+    }
+    Navigator.pop(context);
+    widget.onSaved('Profil penjual diperbarui.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.pageMargin,
+        0,
+        AppSpacing.pageMargin,
+        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xl,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Edit Profil', style: AppText.headlineMd(context)),
+            const SizedBox(height: AppSpacing.lg),
+            TextField(
+              controller: _ownerCtrl,
+              decoration: const InputDecoration(labelText: 'Nama Penjual'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _storeCtrl,
+              onChanged: (_) {
+                if (_storeError != null) setState(() => _storeError = null);
+              },
+              decoration: InputDecoration(
+                labelText: 'Nama Toko',
+                errorText: _storeError,
+                errorMaxLines: 2,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Nomor Telepon Toko',
+              ),
+            ),
+            if (_submitError != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                _submitError!,
+                style: AppText.bodyMd(context, color: palette.error),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton(
+              onPressed: _saving ? null : _submit,
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EditPaymentSheet extends StatefulWidget {
+  const _EditPaymentSheet({required this.controller, required this.onSaved});
+
+  final AppController controller;
+  final ValueChanged<String> onSaved;
+
+  @override
+  State<_EditPaymentSheet> createState() => _EditPaymentSheetState();
+}
+
+class _EditPaymentSheetState extends State<_EditPaymentSheet> {
+  late final TextEditingController _bankCtrl;
+  late final TextEditingController _accCtrl;
+  late final TextEditingController _holderCtrl;
+  late final TextEditingController _instrCtrl;
+  String? _instrError;
+  String? _submitError;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.controller.settings;
+    _bankCtrl = TextEditingController(text: s.bankName);
+    _accCtrl = TextEditingController(text: s.bankAccountNumber);
+    _holderCtrl = TextEditingController(text: s.bankAccountHolder);
+    _instrCtrl = TextEditingController(text: s.paymentInstruction);
+  }
+
+  @override
+  void dispose() {
+    _bankCtrl.dispose();
+    _accCtrl.dispose();
+    _holderCtrl.dispose();
+    _instrCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final instrErr = ContentFilter.validateCustomerFacingText(_instrCtrl.text);
+    if (instrErr != null) {
+      setState(() {
+        _instrError = instrErr;
+        _submitError = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _instrError = null;
+      _submitError = null;
+      _saving = true;
+    });
+    final err = await widget.controller.updatePaymentSettings(
+      bankName: _bankCtrl.text,
+      bankAccountNumber: _accCtrl.text,
+      bankAccountHolder: _holderCtrl.text,
+      paymentInstruction: _instrCtrl.text,
+    );
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        _saving = false;
+        _submitError = err;
+      });
+      return;
+    }
+    Navigator.pop(context);
+    widget.onSaved('Pengaturan pembayaran diperbarui.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.pageMargin,
+        0,
+        AppSpacing.pageMargin,
+        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xl,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Atur Rekening Pembayaran',
+              style: AppText.headlineMd(context),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            TextField(
+              controller: _bankCtrl,
+              decoration: const InputDecoration(labelText: 'Nama Bank'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _accCtrl,
+              decoration: const InputDecoration(labelText: 'Nomor Rekening'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _holderCtrl,
+              decoration: const InputDecoration(labelText: 'Atas Nama'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _instrCtrl,
+              maxLines: 3,
+              onChanged: (_) {
+                if (_instrError != null) setState(() => _instrError = null);
+              },
+              decoration: InputDecoration(
+                labelText: 'Pesan Instruksi Bayar (dikirim AI ke pembeli)',
+                errorText: _instrError,
+                errorMaxLines: 2,
+              ),
+            ),
+            if (_submitError != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                _submitError!,
+                style: AppText.bodyMd(context, color: palette.error),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton(
+              onPressed: _saving ? null : _submit,
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
