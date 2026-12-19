@@ -9,7 +9,7 @@ abstract final class AppSpacing {
   static const double pageMargin = 16;
 
   /// Ruang bawah konten agar tidak tertutup bottom nav melayang.
-  static const double navClearance = 104;
+  static const double navClearance = 112;
 }
 
 abstract final class AppRadius {

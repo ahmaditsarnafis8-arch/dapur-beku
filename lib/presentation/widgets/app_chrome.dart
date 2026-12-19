@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +8,8 @@ import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import 'about_sheet.dart';
 import 'notification_center_sheet.dart';
+
+export 'floating_glass_nav.dart';
 
 /// Header Frost-Navy atas yang konsisten di semua 5 tab utama (parity Stitch).
 class FrostHeader extends StatelessWidget {
@@ -197,136 +197,6 @@ class FrostHeader extends StatelessWidget {
               bottomChild!,
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Bottom navigation bar melayang 5-tab (Beranda, Stok, Settings, Order, Jadwal)
-/// dengan efek glass & indikator pill bergeser seperti desain Stitch.
-class FloatingGlassNav extends StatelessWidget {
-  const FloatingGlassNav({
-    super.key,
-    required this.currentIndex,
-    required this.onSelect,
-  });
-
-  final int currentIndex;
-  final ValueChanged<int> onSelect;
-
-  static const _items = [
-    (icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Beranda'),
-    (
-      icon: Icons.inventory_2_outlined,
-      activeIcon: Icons.inventory_2,
-      label: 'Stok',
-    ),
-    (
-      icon: Icons.settings_outlined,
-      activeIcon: Icons.settings,
-      label: 'Settings',
-    ),
-    (
-      icon: Icons.receipt_long_outlined,
-      activeIcon: Icons.receipt_long,
-      label: 'Order',
-    ),
-    (
-      icon: Icons.calendar_today_outlined,
-      activeIcon: Icons.calendar_today,
-      label: 'Jadwal',
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final bottomPad = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad + 8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: palette.surfaceLowest.withValues(alpha: 0.90),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: palette.outlineVariant.withValues(alpha: 0.7),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: palette.navShadow,
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final slotWidth = constraints.maxWidth / _items.length;
-                return Stack(
-                  children: [
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 240),
-                      curve: Curves.easeOutCubic,
-                      left: currentIndex * slotWidth,
-                      top: 0,
-                      bottom: 0,
-                      width: slotWidth,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: palette.secondaryContainer,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: List.generate(_items.length, (i) {
-                        final item = _items[i];
-                        final active = i == currentIndex;
-                        final color = active
-                            ? palette.onSecondaryContainer
-                            : palette.onSurfaceVariant;
-                        return Expanded(
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: () => onSelect(i),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    active ? item.activeIcon : item.icon,
-                                    size: 21,
-                                    color: color,
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    item.label,
-                                    style: AppText.labelSm(
-                                      context,
-                                      color: color,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
         ),
       ),
     );
