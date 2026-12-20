@@ -1,6 +1,6 @@
 {
-    "name": "dapur_beku",
-    "short_name": "dapur_beku",
+    "name": "Dapur Beku",
+    "short_name": "Dapur Beku",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
