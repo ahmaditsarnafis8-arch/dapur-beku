@@ -49,6 +49,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.navIndicatorGlow,
     required this.navIconActive,
     required this.orbShadow,
+    required this.orbGradientStart,
+    required this.orbGradientEnd,
+    required this.orbRing,
+    required this.orbHalo,
     required this.loginHeaderStart,
     required this.loginHeaderEnd,
   });
@@ -107,6 +111,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color navIconActive;
 
   final Color orbShadow;
+  final Color orbGradientStart;
+  final Color orbGradientEnd;
+  final Color orbRing;
+  final Color orbHalo;
   final Color loginHeaderStart;
   final Color loginHeaderEnd;
 
@@ -154,6 +162,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     navIndicatorGlow: Color.fromRGBO(0x0E, 0xA5, 0xE9, 0.25),
     navIconActive: Color(0xFF0F3D6E),
     orbShadow: Color.fromRGBO(0x00, 0x27, 0x4E, 0.35),
+    orbGradientStart: Color(0xFF0F3D6E),
+    orbGradientEnd: Color(0xFF1E88D0),
+    orbRing: Color.fromRGBO(255, 255, 255, 0.25),
+    orbHalo: Color.fromRGBO(0x0E, 0xA5, 0xE9, 0.35),
     loginHeaderStart: Color(0xFF0D3363),
     loginHeaderEnd: Color(0xFF14487F),
   );
@@ -202,6 +214,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     navIndicatorGlow: Color.fromRGBO(0x38, 0xBD, 0xF8, 0.25),
     navIconActive: Color(0xFFEAF4FF),
     orbShadow: Color.fromRGBO(0, 0, 0, 0.55),
+    orbGradientStart: Color(0xFF1B5E9B),
+    orbGradientEnd: Color(0xFF2E94D6),
+    orbRing: Color.fromRGBO(255, 255, 255, 0.25),
+    orbHalo: Color.fromRGBO(0x38, 0xBD, 0xF8, 0.35),
     loginHeaderStart: Color(0xFF081E36),
     loginHeaderEnd: Color(0xFF0F3558),
   );
@@ -251,6 +267,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? navIndicatorGlow,
     Color? navIconActive,
     Color? orbShadow,
+    Color? orbGradientStart,
+    Color? orbGradientEnd,
+    Color? orbRing,
+    Color? orbHalo,
     Color? loginHeaderStart,
     Color? loginHeaderEnd,
   }) {
@@ -298,6 +318,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       navIndicatorGlow: navIndicatorGlow ?? this.navIndicatorGlow,
       navIconActive: navIconActive ?? this.navIconActive,
       orbShadow: orbShadow ?? this.orbShadow,
+      orbGradientStart: orbGradientStart ?? this.orbGradientStart,
+      orbGradientEnd: orbGradientEnd ?? this.orbGradientEnd,
+      orbRing: orbRing ?? this.orbRing,
+      orbHalo: orbHalo ?? this.orbHalo,
       loginHeaderStart: loginHeaderStart ?? this.loginHeaderStart,
       loginHeaderEnd: loginHeaderEnd ?? this.loginHeaderEnd,
     );
@@ -378,6 +402,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
       navIndicatorGlow: Color.lerp(navIndicatorGlow, other.navIndicatorGlow, t)!,
       navIconActive: Color.lerp(navIconActive, other.navIconActive, t)!,
       orbShadow: Color.lerp(orbShadow, other.orbShadow, t)!,
+      orbGradientStart: Color.lerp(
+        orbGradientStart,
+        other.orbGradientStart,
+        t,
+      )!,
+      orbGradientEnd: Color.lerp(orbGradientEnd, other.orbGradientEnd, t)!,
+      orbRing: Color.lerp(orbRing, other.orbRing, t)!,
+      orbHalo: Color.lerp(orbHalo, other.orbHalo, t)!,
       loginHeaderStart: Color.lerp(
         loginHeaderStart,
         other.loginHeaderStart,

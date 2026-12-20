@@ -69,6 +69,10 @@ void _expectPaletteEquals(AppPalette actual, AppPalette expected) {
   expect(actual.navIndicatorGlow, expected.navIndicatorGlow);
   expect(actual.navIconActive, expected.navIconActive);
   expect(actual.orbShadow, expected.orbShadow);
+  expect(actual.orbGradientStart, expected.orbGradientStart);
+  expect(actual.orbGradientEnd, expected.orbGradientEnd);
+  expect(actual.orbRing, expected.orbRing);
+  expect(actual.orbHalo, expected.orbHalo);
   expect(actual.loginHeaderStart, expected.loginHeaderStart);
   expect(actual.loginHeaderEnd, expected.loginHeaderEnd);
 }
@@ -180,6 +184,31 @@ void main() {
         }
       }
     });
+
+    test(
+      'elemen grafis orb memenuhi kontras minimal WCAG 3.0:1 pada kedua mode',
+      () {
+        for (final entry in {
+          'light': AppPalette.light,
+          'dark': AppPalette.dark,
+        }.entries) {
+          final mode = entry.key;
+          final p = entry.value;
+          final pairs = <String, (Color, Color)>{
+            'headerOn/orbGradientStart': (p.headerOn, p.orbGradientStart),
+            'headerOn/orbGradientEnd': (p.headerOn, p.orbGradientEnd),
+          };
+          for (final pair in pairs.entries) {
+            final ratio = _contrastRatio(pair.value.$1, pair.value.$2);
+            expect(
+              ratio,
+              greaterThanOrEqualTo(3.0),
+              reason: '$mode ${pair.key} memiliki kontras $ratio (< 3.0)',
+            );
+          }
+        }
+      },
+    );
 
     test('lerp pada t=0 dan t=1 mengembalikan palette asal', () {
       final atZero = AppPalette.light.lerp(AppPalette.dark, 0);
