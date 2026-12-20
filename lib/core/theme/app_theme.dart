@@ -11,7 +11,6 @@ abstract final class AppTheme {
   static ThemeData dark() => _build(AppPalette.dark, Brightness.dark);
 
   static ThemeData _build(AppPalette p, Brightness b) {
-    final isDark = b == Brightness.dark;
     final scheme = ColorScheme(
       brightness: b,
       primary: p.primary,
@@ -23,7 +22,7 @@ abstract final class AppTheme {
       secondaryContainer: p.secondaryContainer,
       onSecondaryContainer: p.onSecondaryContainer,
       error: p.error,
-      onError: isDark ? p.errorContainer : p.onPrimary,
+      onError: p.onError,
       errorContainer: p.errorContainer,
       onErrorContainer: p.onErrorContainer,
       surface: p.surface,

@@ -21,6 +21,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.warningContainer,
     required this.onWarningContainer,
     required this.error,
+    required this.onError,
     required this.errorContainer,
     required this.onErrorContainer,
     required this.surface,
@@ -77,6 +78,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color onWarningContainer;
 
   final Color error;
+  final Color onError;
   final Color errorContainer;
   final Color onErrorContainer;
 
@@ -134,6 +136,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     warningContainer: AppColors.warningContainer,
     onWarningContainer: AppColors.onWarningContainer,
     error: AppColors.error,
+    onError: Color(0xFFFFFFFF),
     errorContainer: AppColors.errorContainer,
     onErrorContainer: AppColors.onErrorContainer,
     surface: AppColors.surface,
@@ -186,6 +189,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     warningContainer: Color(0xFF3F2E0B),
     onWarningContainer: Color(0xFFFDE68A),
     error: Color(0xFFFFB4AB),
+    onError: Color(0xFF690005),
     errorContainer: Color(0xFF5A1A16),
     onErrorContainer: Color(0xFFFFDAD6),
     surface: Color(0xFF0D1218),
@@ -239,6 +243,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? warningContainer,
     Color? onWarningContainer,
     Color? error,
+    Color? onError,
     Color? errorContainer,
     Color? onErrorContainer,
     Color? surface,
@@ -290,6 +295,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       warningContainer: warningContainer ?? this.warningContainer,
       onWarningContainer: onWarningContainer ?? this.onWarningContainer,
       error: error ?? this.error,
+      onError: onError ?? this.onError,
       errorContainer: errorContainer ?? this.errorContainer,
       onErrorContainer: onErrorContainer ?? this.onErrorContainer,
       surface: surface ?? this.surface,
@@ -366,6 +372,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
         t,
       )!,
       error: Color.lerp(error, other.error, t)!,
+      onError: Color.lerp(onError, other.onError, t)!,
       errorContainer: Color.lerp(errorContainer, other.errorContainer, t)!,
       onErrorContainer: Color.lerp(onErrorContainer, other.onErrorContainer, t)!,
       surface: Color.lerp(surface, other.surface, t)!,

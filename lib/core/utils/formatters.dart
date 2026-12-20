@@ -55,12 +55,6 @@ String displayWaPhone(String phone) {
   return buffer.toString();
 }
 
-String initialsOf(String name) {
-  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
-  if (parts.isEmpty) return 'DB';
-  return parts.take(2).map((p) => p[0].toUpperCase()).join();
-}
-
 /// Mengembalikan nama toko yang dirapikan untuk baris kedua header,
 /// atau `null` bila kosong atau sama dengan nama aplikasi ("Dapur Beku").
 String? storeLabelFor(String raw) {

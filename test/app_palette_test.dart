@@ -41,6 +41,7 @@ void _expectPaletteEquals(AppPalette actual, AppPalette expected) {
   expect(actual.warningContainer, expected.warningContainer);
   expect(actual.onWarningContainer, expected.onWarningContainer);
   expect(actual.error, expected.error);
+  expect(actual.onError, expected.onError);
   expect(actual.errorContainer, expected.errorContainer);
   expect(actual.onErrorContainer, expected.onErrorContainer);
   expect(actual.surface, expected.surface);
@@ -147,6 +148,7 @@ void main() {
             p.onErrorContainer,
             p.errorContainer,
           ),
+          'onError/error': (p.onError, p.error),
           'onInverseSurface/inverseSurface': (
             p.onInverseSurface,
             p.inverseSurface,
