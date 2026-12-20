@@ -5,6 +5,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/content_filter.dart';
+import '../../core/utils/error_message.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
 import '../../state/theme_controller.dart';
@@ -31,7 +32,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _personaCtrl = TextEditingController();
   bool _requestingCode = false;
   bool _savingPersona = false;
+  bool _signingOut = false;
   String? _personaError;
+
+  static const _aiModes = ['Otomatis', 'Draft Dulu', 'Pantau Saja'];
 
   @override
   void initState() {
@@ -114,16 +118,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SurfaceCard(
                   child: Row(
                     children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: palette.primary,
-                        child: Text(
-                          initialsOf(
-                            ownerName.isNotEmpty ? ownerName : s.storeName,
-                          ),
-                          style: AppText.titleMd(
-                            context,
-                            color: palette.onPrimary,
+                      ExcludeSemantics(
+                        child: CircleAvatar(
+                          radius: 24,
+                          backgroundColor: palette.secondaryContainer,
+                          child: Icon(
+                            Icons.storefront_rounded,
+                            size: 26,
+                            color: palette.onSecondaryContainer,
                           ),
                         ),
                       ),
@@ -238,38 +240,80 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: AppText.bodyMd(context),
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _waPhoneCtrl,
-                              keyboardType: TextInputType.phone,
-                              decoration: const InputDecoration(
-                                hintText: '0812-3456-7890',
-                                prefixIcon: Icon(Icons.phone_outlined),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 48,
+                                  ),
+                                  child: TextField(
+                                    controller: _waPhoneCtrl,
+                                    keyboardType: TextInputType.phone,
+                                    decoration: const InputDecoration(
+                                      hintText: '0812-3456-7890',
+                                      prefixIcon: Icon(Icons.phone_outlined),
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          FilledButton.icon(
-                            onPressed: _requestingCode
-                                ? null
-                                : () async {
-                                    setState(() => _requestingCode = true);
-                                    final err = await widget.controller
-                                        .requestWaPairing(_waPhoneCtrl.text);
-                                    if (mounted) {
-                                      setState(() => _requestingCode = false);
-                                      _snack(
-                                        err ??
-                                            'Meminta kode pairing ke server bot...',
-                                      );
-                                    }
-                                  },
-                            icon: const Icon(Icons.qr_code, size: 18),
-                            label: const Text('Minta Kode'),
-                          ),
-                        ],
+                              const SizedBox(width: AppSpacing.sm),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: constraints.maxWidth * 0.4,
+                                ),
+                                child: FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 40),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                    ),
+                                    textStyle: AppText.labelLg(context),
+                                  ),
+                                  onPressed: _requestingCode
+                                      ? null
+                                      : () async {
+                                          setState(
+                                            () => _requestingCode = true,
+                                          );
+                                          final err = await widget.controller
+                                              .requestWaPairing(
+                                                _waPhoneCtrl.text,
+                                              );
+                                          if (mounted) {
+                                            setState(
+                                              () => _requestingCode = false,
+                                            );
+                                            _snack(
+                                              err ??
+                                                  'Meminta kode pairing ke server bot...',
+                                            );
+                                          }
+                                        },
+                                  icon: _requestingCode
+                                      ? SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: palette.onSurfaceVariant,
+                                          ),
+                                        )
+                                      : const Icon(Icons.qr_code, size: 16),
+                                  label: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text('Minta Kode', maxLines: 1),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                       if (s.waPairingCode.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.md),
@@ -480,22 +524,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: AppText.labelLg(context),
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        children: ['Otomatis', 'Draft Dulu', 'Pantau Saja'].map(
-                          (mode) {
-                            final active = s.aiMode == mode;
-                            return ChoiceChip(
-                              label: Text(mode),
-                              selected: active,
-                              onSelected: (_) async {
-                                final err = await widget.controller
-                                    .updateSettings({'ai_mode': mode});
-                                if (err != null) _snack(err);
-                              },
-                            );
-                          },
-                        ).toList(),
+                      SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        emptySelectionAllowed: true,
+                        style: const ButtonStyle(
+                          minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        segments: [
+                          for (final mode in _aiModes)
+                            ButtonSegment<String>(
+                              value: mode,
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(mode, maxLines: 1),
+                              ),
+                            ),
+                        ],
+                        selected: _aiModes.contains(s.aiMode)
+                            ? {s.aiMode}
+                            : const <String>{},
+                        onSelectionChanged: (selection) async {
+                          if (selection.isEmpty) return;
+                          final mode = selection.first;
+                          if (mode == s.aiMode) return;
+                          final err = await widget.controller.updateSettings({
+                            'ai_mode': mode,
+                          });
+                          if (err != null) _snack(err);
+                        },
                       ),
                       const SizedBox(height: AppSpacing.md),
                       SwitchListTile.adaptive(
@@ -759,7 +819,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => widget.controller.authRepo.signOut(),
+                        onTap: _signingOut
+                            ? null
+                            : () => _confirmAndSignOut(context),
                       ),
                     ],
                   ),
@@ -934,6 +996,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
     }
     passCtrl.dispose();
+  }
+
+  Future<void> _confirmAndSignOut(BuildContext context) async {
+    if (_signingOut) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) {
+        final p = ctx.palette;
+        return AlertDialog(
+          icon: Center(
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: p.errorContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.logout_rounded, color: p.onErrorContainer),
+            ),
+          ),
+          title: const Text(
+            'Yakin mau keluar dari Dapur Beku?',
+            textAlign: TextAlign.center,
+          ),
+          content: const Text(
+            'Kamu akan keluar dari akun penjual di perangkat ini. Data toko '
+            'dan pesananmu tetap aman, tapi notifikasi order di perangkat ini '
+            'berhenti sampai kamu masuk lagi.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: p.error,
+                foregroundColor: p.onError,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Ya, Keluar'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _signingOut = true);
+    try {
+      await widget.controller.authRepo.signOut();
+    } catch (e) {
+      if (mounted) _snack(friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _signingOut = false);
+    }
   }
 }
 

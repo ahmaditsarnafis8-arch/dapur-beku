@@ -144,6 +144,7 @@ class _MissingEnvApp extends StatelessWidget {
       listenable: themeController,
       builder: (context, _) {
         return MaterialApp(
+          title: AppInfo.appName,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),

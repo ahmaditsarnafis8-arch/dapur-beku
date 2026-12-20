@@ -21,6 +21,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.warningContainer,
     required this.onWarningContainer,
     required this.error,
+    required this.onError,
     required this.errorContainer,
     required this.onErrorContainer,
     required this.surface,
@@ -49,6 +50,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.navIndicatorGlow,
     required this.navIconActive,
     required this.orbShadow,
+    required this.orbGradientStart,
+    required this.orbGradientEnd,
+    required this.orbRing,
+    required this.orbHalo,
+    required this.loginHeaderStart,
+    required this.loginHeaderEnd,
+    required this.loginHeaderGlow,
+    required this.loginCardTop,
+    required this.loginCardBottom,
+    required this.loginCardBorder,
+    required this.loginCardShadow,
   });
 
   final Color primary;
@@ -71,6 +83,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color onWarningContainer;
 
   final Color error;
+  final Color onError;
   final Color errorContainer;
   final Color onErrorContainer;
 
@@ -105,6 +118,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color navIconActive;
 
   final Color orbShadow;
+  final Color orbGradientStart;
+  final Color orbGradientEnd;
+  final Color orbRing;
+  final Color orbHalo;
+  final Color loginHeaderStart;
+  final Color loginHeaderEnd;
+  final Color loginHeaderGlow;
+  final Color loginCardTop;
+  final Color loginCardBottom;
+  final Color loginCardBorder;
+  final Color loginCardShadow;
 
   static const light = AppPalette(
     primary: AppColors.primary,
@@ -122,6 +146,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     warningContainer: AppColors.warningContainer,
     onWarningContainer: AppColors.onWarningContainer,
     error: AppColors.error,
+    onError: Color(0xFFFFFFFF),
     errorContainer: AppColors.errorContainer,
     onErrorContainer: AppColors.onErrorContainer,
     surface: AppColors.surface,
@@ -150,6 +175,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
     navIndicatorGlow: Color.fromRGBO(0x0E, 0xA5, 0xE9, 0.25),
     navIconActive: Color(0xFF0F3D6E),
     orbShadow: Color.fromRGBO(0x00, 0x27, 0x4E, 0.35),
+    orbGradientStart: Color(0xFF0F3D6E),
+    orbGradientEnd: Color(0xFF1E88D0),
+    orbRing: Color.fromRGBO(255, 255, 255, 0.25),
+    orbHalo: Color.fromRGBO(0x0E, 0xA5, 0xE9, 0.35),
+    loginHeaderStart: Color(0xFF0D3363),
+    loginHeaderEnd: Color(0xFF14487F),
+    loginHeaderGlow: Color.fromRGBO(255, 255, 255, 0.07),
+    loginCardTop: Color(0xFFD3E0F3),
+    loginCardBottom: Color(0xFFF3F8FF),
+    loginCardBorder: Color.fromRGBO(255, 255, 255, 0.90),
+    loginCardShadow: Color.fromRGBO(0x00, 0x27, 0x4E, 0.10),
   );
 
   static const dark = AppPalette(
@@ -168,6 +204,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     warningContainer: Color(0xFF3F2E0B),
     onWarningContainer: Color(0xFFFDE68A),
     error: Color(0xFFFFB4AB),
+    onError: Color(0xFF690005),
     errorContainer: Color(0xFF5A1A16),
     onErrorContainer: Color(0xFFFFDAD6),
     surface: Color(0xFF0D1218),
@@ -196,6 +233,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
     navIndicatorGlow: Color.fromRGBO(0x38, 0xBD, 0xF8, 0.25),
     navIconActive: Color(0xFFEAF4FF),
     orbShadow: Color.fromRGBO(0, 0, 0, 0.55),
+    orbGradientStart: Color(0xFF1B5E9B),
+    orbGradientEnd: Color(0xFF2E94D6),
+    orbRing: Color.fromRGBO(255, 255, 255, 0.25),
+    orbHalo: Color.fromRGBO(0x38, 0xBD, 0xF8, 0.35),
+    loginHeaderStart: Color(0xFF081E36),
+    loginHeaderEnd: Color(0xFF0F3558),
+    loginHeaderGlow: Color.fromRGBO(255, 255, 255, 0.05),
+    loginCardTop: Color(0xFF1F2D40),
+    loginCardBottom: Color(0xFF161D26),
+    loginCardBorder: Color.fromRGBO(255, 255, 255, 0.08),
+    loginCardShadow: Color.fromRGBO(0, 0, 0, 0.45),
   );
 
   @override
@@ -215,6 +263,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? warningContainer,
     Color? onWarningContainer,
     Color? error,
+    Color? onError,
     Color? errorContainer,
     Color? onErrorContainer,
     Color? surface,
@@ -243,6 +292,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? navIndicatorGlow,
     Color? navIconActive,
     Color? orbShadow,
+    Color? orbGradientStart,
+    Color? orbGradientEnd,
+    Color? orbRing,
+    Color? orbHalo,
+    Color? loginHeaderStart,
+    Color? loginHeaderEnd,
+    Color? loginHeaderGlow,
+    Color? loginCardTop,
+    Color? loginCardBottom,
+    Color? loginCardBorder,
+    Color? loginCardShadow,
   }) {
     return AppPalette(
       primary: primary ?? this.primary,
@@ -260,6 +320,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       warningContainer: warningContainer ?? this.warningContainer,
       onWarningContainer: onWarningContainer ?? this.onWarningContainer,
       error: error ?? this.error,
+      onError: onError ?? this.onError,
       errorContainer: errorContainer ?? this.errorContainer,
       onErrorContainer: onErrorContainer ?? this.onErrorContainer,
       surface: surface ?? this.surface,
@@ -288,6 +349,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
       navIndicatorGlow: navIndicatorGlow ?? this.navIndicatorGlow,
       navIconActive: navIconActive ?? this.navIconActive,
       orbShadow: orbShadow ?? this.orbShadow,
+      orbGradientStart: orbGradientStart ?? this.orbGradientStart,
+      orbGradientEnd: orbGradientEnd ?? this.orbGradientEnd,
+      orbRing: orbRing ?? this.orbRing,
+      orbHalo: orbHalo ?? this.orbHalo,
+      loginHeaderStart: loginHeaderStart ?? this.loginHeaderStart,
+      loginHeaderEnd: loginHeaderEnd ?? this.loginHeaderEnd,
+      loginHeaderGlow: loginHeaderGlow ?? this.loginHeaderGlow,
+      loginCardTop: loginCardTop ?? this.loginCardTop,
+      loginCardBottom: loginCardBottom ?? this.loginCardBottom,
+      loginCardBorder: loginCardBorder ?? this.loginCardBorder,
+      loginCardShadow: loginCardShadow ?? this.loginCardShadow,
     );
   }
 
@@ -330,6 +402,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
         t,
       )!,
       error: Color.lerp(error, other.error, t)!,
+      onError: Color.lerp(onError, other.onError, t)!,
       errorContainer: Color.lerp(errorContainer, other.errorContainer, t)!,
       onErrorContainer: Color.lerp(onErrorContainer, other.onErrorContainer, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
@@ -366,6 +439,29 @@ class AppPalette extends ThemeExtension<AppPalette> {
       navIndicatorGlow: Color.lerp(navIndicatorGlow, other.navIndicatorGlow, t)!,
       navIconActive: Color.lerp(navIconActive, other.navIconActive, t)!,
       orbShadow: Color.lerp(orbShadow, other.orbShadow, t)!,
+      orbGradientStart: Color.lerp(
+        orbGradientStart,
+        other.orbGradientStart,
+        t,
+      )!,
+      orbGradientEnd: Color.lerp(orbGradientEnd, other.orbGradientEnd, t)!,
+      orbRing: Color.lerp(orbRing, other.orbRing, t)!,
+      orbHalo: Color.lerp(orbHalo, other.orbHalo, t)!,
+      loginHeaderStart: Color.lerp(
+        loginHeaderStart,
+        other.loginHeaderStart,
+        t,
+      )!,
+      loginHeaderEnd: Color.lerp(loginHeaderEnd, other.loginHeaderEnd, t)!,
+      loginHeaderGlow: Color.lerp(
+        loginHeaderGlow,
+        other.loginHeaderGlow,
+        t,
+      )!,
+      loginCardTop: Color.lerp(loginCardTop, other.loginCardTop, t)!,
+      loginCardBottom: Color.lerp(loginCardBottom, other.loginCardBottom, t)!,
+      loginCardBorder: Color.lerp(loginCardBorder, other.loginCardBorder, t)!,
+      loginCardShadow: Color.lerp(loginCardShadow, other.loginCardShadow, t)!,
     );
   }
 }

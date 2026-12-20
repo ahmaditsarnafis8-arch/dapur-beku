@@ -41,6 +41,7 @@ void _expectPaletteEquals(AppPalette actual, AppPalette expected) {
   expect(actual.warningContainer, expected.warningContainer);
   expect(actual.onWarningContainer, expected.onWarningContainer);
   expect(actual.error, expected.error);
+  expect(actual.onError, expected.onError);
   expect(actual.errorContainer, expected.errorContainer);
   expect(actual.onErrorContainer, expected.onErrorContainer);
   expect(actual.surface, expected.surface);
@@ -69,6 +70,17 @@ void _expectPaletteEquals(AppPalette actual, AppPalette expected) {
   expect(actual.navIndicatorGlow, expected.navIndicatorGlow);
   expect(actual.navIconActive, expected.navIconActive);
   expect(actual.orbShadow, expected.orbShadow);
+  expect(actual.orbGradientStart, expected.orbGradientStart);
+  expect(actual.orbGradientEnd, expected.orbGradientEnd);
+  expect(actual.orbRing, expected.orbRing);
+  expect(actual.orbHalo, expected.orbHalo);
+  expect(actual.loginHeaderStart, expected.loginHeaderStart);
+  expect(actual.loginHeaderEnd, expected.loginHeaderEnd);
+  expect(actual.loginHeaderGlow, expected.loginHeaderGlow);
+  expect(actual.loginCardTop, expected.loginCardTop);
+  expect(actual.loginCardBottom, expected.loginCardBottom);
+  expect(actual.loginCardBorder, expected.loginCardBorder);
+  expect(actual.loginCardShadow, expected.loginCardShadow);
 }
 
 void main() {
@@ -141,6 +153,7 @@ void main() {
             p.onErrorContainer,
             p.errorContainer,
           ),
+          'onError/error': (p.onError, p.error),
           'onInverseSurface/inverseSurface': (
             p.onInverseSurface,
             p.inverseSurface,
@@ -155,6 +168,26 @@ void main() {
             p.navIconActive,
             p.navIndicatorBottom,
           ),
+          'headerOn/loginHeaderStart': (p.headerOn, p.loginHeaderStart),
+          'headerOn/loginHeaderEnd': (p.headerOn, p.loginHeaderEnd),
+          'headerOnMuted/loginHeaderStart': (
+            p.headerOnMuted,
+            p.loginHeaderStart,
+          ),
+          'headerOnMuted/loginHeaderEnd': (p.headerOnMuted, p.loginHeaderEnd),
+          'secondary/secondaryContainer': (p.secondary, p.secondaryContainer),
+          'success/successContainer': (p.success, p.successContainer),
+          'warning/warningContainer': (p.warning, p.warningContainer),
+          'primary/surfaceContainer': (p.primary, p.surfaceContainer),
+          'onSurface/loginCardTop': (p.onSurface, p.loginCardTop),
+          'onSurface/loginCardBottom': (p.onSurface, p.loginCardBottom),
+          'onSurfaceVariant/loginCardTop': (p.onSurfaceVariant, p.loginCardTop),
+          'onSurfaceVariant/loginCardBottom': (
+            p.onSurfaceVariant,
+            p.loginCardBottom,
+          ),
+          'secondary/loginCardTop': (p.secondary, p.loginCardTop),
+          'secondary/loginCardBottom': (p.secondary, p.loginCardBottom),
         };
 
         for (final pair in pairs.entries) {
@@ -167,6 +200,31 @@ void main() {
         }
       }
     });
+
+    test(
+      'elemen grafis orb memenuhi kontras minimal WCAG 3.0:1 pada kedua mode',
+      () {
+        for (final entry in {
+          'light': AppPalette.light,
+          'dark': AppPalette.dark,
+        }.entries) {
+          final mode = entry.key;
+          final p = entry.value;
+          final pairs = <String, (Color, Color)>{
+            'headerOn/orbGradientStart': (p.headerOn, p.orbGradientStart),
+            'headerOn/orbGradientEnd': (p.headerOn, p.orbGradientEnd),
+          };
+          for (final pair in pairs.entries) {
+            final ratio = _contrastRatio(pair.value.$1, pair.value.$2);
+            expect(
+              ratio,
+              greaterThanOrEqualTo(3.0),
+              reason: '$mode ${pair.key} memiliki kontras $ratio (< 3.0)',
+            );
+          }
+        }
+      },
+    );
 
     test('lerp pada t=0 dan t=1 mengembalikan palette asal', () {
       final atZero = AppPalette.light.lerp(AppPalette.dark, 0);
