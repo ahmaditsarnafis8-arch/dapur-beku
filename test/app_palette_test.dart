@@ -76,6 +76,11 @@ void _expectPaletteEquals(AppPalette actual, AppPalette expected) {
   expect(actual.orbHalo, expected.orbHalo);
   expect(actual.loginHeaderStart, expected.loginHeaderStart);
   expect(actual.loginHeaderEnd, expected.loginHeaderEnd);
+  expect(actual.loginHeaderGlow, expected.loginHeaderGlow);
+  expect(actual.loginCardTop, expected.loginCardTop);
+  expect(actual.loginCardBottom, expected.loginCardBottom);
+  expect(actual.loginCardBorder, expected.loginCardBorder);
+  expect(actual.loginCardShadow, expected.loginCardShadow);
 }
 
 void main() {
@@ -174,6 +179,15 @@ void main() {
           'success/successContainer': (p.success, p.successContainer),
           'warning/warningContainer': (p.warning, p.warningContainer),
           'primary/surfaceContainer': (p.primary, p.surfaceContainer),
+          'onSurface/loginCardTop': (p.onSurface, p.loginCardTop),
+          'onSurface/loginCardBottom': (p.onSurface, p.loginCardBottom),
+          'onSurfaceVariant/loginCardTop': (p.onSurfaceVariant, p.loginCardTop),
+          'onSurfaceVariant/loginCardBottom': (
+            p.onSurfaceVariant,
+            p.loginCardBottom,
+          ),
+          'secondary/loginCardTop': (p.secondary, p.loginCardTop),
+          'secondary/loginCardBottom': (p.secondary, p.loginCardBottom),
         };
 
         for (final pair in pairs.entries) {

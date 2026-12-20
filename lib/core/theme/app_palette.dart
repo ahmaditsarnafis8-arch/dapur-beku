@@ -56,6 +56,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.orbHalo,
     required this.loginHeaderStart,
     required this.loginHeaderEnd,
+    required this.loginHeaderGlow,
+    required this.loginCardTop,
+    required this.loginCardBottom,
+    required this.loginCardBorder,
+    required this.loginCardShadow,
   });
 
   final Color primary;
@@ -119,6 +124,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color orbHalo;
   final Color loginHeaderStart;
   final Color loginHeaderEnd;
+  final Color loginHeaderGlow;
+  final Color loginCardTop;
+  final Color loginCardBottom;
+  final Color loginCardBorder;
+  final Color loginCardShadow;
 
   static const light = AppPalette(
     primary: AppColors.primary,
@@ -171,6 +181,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     orbHalo: Color.fromRGBO(0x0E, 0xA5, 0xE9, 0.35),
     loginHeaderStart: Color(0xFF0D3363),
     loginHeaderEnd: Color(0xFF14487F),
+    loginHeaderGlow: Color.fromRGBO(255, 255, 255, 0.07),
+    loginCardTop: Color(0xFFD3E0F3),
+    loginCardBottom: Color(0xFFF3F8FF),
+    loginCardBorder: Color.fromRGBO(255, 255, 255, 0.90),
+    loginCardShadow: Color.fromRGBO(0x00, 0x27, 0x4E, 0.10),
   );
 
   static const dark = AppPalette(
@@ -224,6 +239,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     orbHalo: Color.fromRGBO(0x38, 0xBD, 0xF8, 0.35),
     loginHeaderStart: Color(0xFF081E36),
     loginHeaderEnd: Color(0xFF0F3558),
+    loginHeaderGlow: Color.fromRGBO(255, 255, 255, 0.05),
+    loginCardTop: Color(0xFF1F2D40),
+    loginCardBottom: Color(0xFF161D26),
+    loginCardBorder: Color.fromRGBO(255, 255, 255, 0.08),
+    loginCardShadow: Color.fromRGBO(0, 0, 0, 0.45),
   );
 
   @override
@@ -278,6 +298,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? orbHalo,
     Color? loginHeaderStart,
     Color? loginHeaderEnd,
+    Color? loginHeaderGlow,
+    Color? loginCardTop,
+    Color? loginCardBottom,
+    Color? loginCardBorder,
+    Color? loginCardShadow,
   }) {
     return AppPalette(
       primary: primary ?? this.primary,
@@ -330,6 +355,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
       orbHalo: orbHalo ?? this.orbHalo,
       loginHeaderStart: loginHeaderStart ?? this.loginHeaderStart,
       loginHeaderEnd: loginHeaderEnd ?? this.loginHeaderEnd,
+      loginHeaderGlow: loginHeaderGlow ?? this.loginHeaderGlow,
+      loginCardTop: loginCardTop ?? this.loginCardTop,
+      loginCardBottom: loginCardBottom ?? this.loginCardBottom,
+      loginCardBorder: loginCardBorder ?? this.loginCardBorder,
+      loginCardShadow: loginCardShadow ?? this.loginCardShadow,
     );
   }
 
@@ -423,6 +453,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
         t,
       )!,
       loginHeaderEnd: Color.lerp(loginHeaderEnd, other.loginHeaderEnd, t)!,
+      loginHeaderGlow: Color.lerp(
+        loginHeaderGlow,
+        other.loginHeaderGlow,
+        t,
+      )!,
+      loginCardTop: Color.lerp(loginCardTop, other.loginCardTop, t)!,
+      loginCardBottom: Color.lerp(loginCardBottom, other.loginCardBottom, t)!,
+      loginCardBorder: Color.lerp(loginCardBorder, other.loginCardBorder, t)!,
+      loginCardShadow: Color.lerp(loginCardShadow, other.loginCardShadow, t)!,
     );
   }
 }
