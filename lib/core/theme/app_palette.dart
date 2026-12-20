@@ -49,6 +49,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.navIndicatorGlow,
     required this.navIconActive,
     required this.orbShadow,
+    required this.loginHeaderStart,
+    required this.loginHeaderEnd,
   });
 
   final Color primary;
@@ -105,6 +107,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color navIconActive;
 
   final Color orbShadow;
+  final Color loginHeaderStart;
+  final Color loginHeaderEnd;
 
   static const light = AppPalette(
     primary: AppColors.primary,
@@ -150,6 +154,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     navIndicatorGlow: Color.fromRGBO(0x0E, 0xA5, 0xE9, 0.25),
     navIconActive: Color(0xFF0F3D6E),
     orbShadow: Color.fromRGBO(0x00, 0x27, 0x4E, 0.35),
+    loginHeaderStart: Color(0xFF0D3363),
+    loginHeaderEnd: Color(0xFF14487F),
   );
 
   static const dark = AppPalette(
@@ -196,6 +202,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     navIndicatorGlow: Color.fromRGBO(0x38, 0xBD, 0xF8, 0.25),
     navIconActive: Color(0xFFEAF4FF),
     orbShadow: Color.fromRGBO(0, 0, 0, 0.55),
+    loginHeaderStart: Color(0xFF081E36),
+    loginHeaderEnd: Color(0xFF0F3558),
   );
 
   @override
@@ -243,6 +251,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? navIndicatorGlow,
     Color? navIconActive,
     Color? orbShadow,
+    Color? loginHeaderStart,
+    Color? loginHeaderEnd,
   }) {
     return AppPalette(
       primary: primary ?? this.primary,
@@ -288,6 +298,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       navIndicatorGlow: navIndicatorGlow ?? this.navIndicatorGlow,
       navIconActive: navIconActive ?? this.navIconActive,
       orbShadow: orbShadow ?? this.orbShadow,
+      loginHeaderStart: loginHeaderStart ?? this.loginHeaderStart,
+      loginHeaderEnd: loginHeaderEnd ?? this.loginHeaderEnd,
     );
   }
 
@@ -366,6 +378,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
       navIndicatorGlow: Color.lerp(navIndicatorGlow, other.navIndicatorGlow, t)!,
       navIconActive: Color.lerp(navIconActive, other.navIconActive, t)!,
       orbShadow: Color.lerp(orbShadow, other.orbShadow, t)!,
+      loginHeaderStart: Color.lerp(
+        loginHeaderStart,
+        other.loginHeaderStart,
+        t,
+      )!,
+      loginHeaderEnd: Color.lerp(loginHeaderEnd, other.loginHeaderEnd, t)!,
     );
   }
 }

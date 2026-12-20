@@ -69,6 +69,8 @@ void _expectPaletteEquals(AppPalette actual, AppPalette expected) {
   expect(actual.navIndicatorGlow, expected.navIndicatorGlow);
   expect(actual.navIconActive, expected.navIconActive);
   expect(actual.orbShadow, expected.orbShadow);
+  expect(actual.loginHeaderStart, expected.loginHeaderStart);
+  expect(actual.loginHeaderEnd, expected.loginHeaderEnd);
 }
 
 void main() {
@@ -155,6 +157,17 @@ void main() {
             p.navIconActive,
             p.navIndicatorBottom,
           ),
+          'headerOn/loginHeaderStart': (p.headerOn, p.loginHeaderStart),
+          'headerOn/loginHeaderEnd': (p.headerOn, p.loginHeaderEnd),
+          'headerOnMuted/loginHeaderStart': (
+            p.headerOnMuted,
+            p.loginHeaderStart,
+          ),
+          'headerOnMuted/loginHeaderEnd': (p.headerOnMuted, p.loginHeaderEnd),
+          'secondary/secondaryContainer': (p.secondary, p.secondaryContainer),
+          'success/successContainer': (p.success, p.successContainer),
+          'warning/warningContainer': (p.warning, p.warningContainer),
+          'primary/surfaceContainer': (p.primary, p.surfaceContainer),
         };
 
         for (final pair in pairs.entries) {
