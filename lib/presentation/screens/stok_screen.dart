@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/product_edit_validator.dart';
 import '../../data/models/product.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
+import '../widgets/centered_dialog.dart';
 
 class StokScreen extends StatefulWidget {
   const StokScreen({
@@ -75,21 +78,10 @@ class _StokScreenState extends State<StokScreen> {
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Stok Freezer',
-                            style: AppText.headlineMd(context),
-                          ),
-                          Text(
-                            'Ketuk + atau − untuk ubah jumlah stok',
-                            style: AppText.bodyMd(context),
-                          ),
-                        ],
-                      ),
+                      child: Text('Stok', style: AppText.headlineMd(context)),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     FilledButton.tonalIcon(
@@ -170,8 +162,9 @@ class _StokScreenState extends State<StokScreen> {
                                 delta,
                               );
                               if (err != null && context.mounted) {
-                                ScaffoldMessenger.of(context)
-                                    .showSnackBar(SnackBar(content: Text(err)));
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(err)));
                               }
                             },
                           ),
@@ -301,68 +294,14 @@ class _StokScreenState extends State<StokScreen> {
     BuildContext context,
     Product product,
   ) async {
-    final palette = context.palette;
-    final canClear = product.availableStock > product.bookedStock;
-    await showModalBottomSheet<void>(
+    final messenger = ScaffoldMessenger.of(context);
+    await showCenteredScaleDialog<void>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.pageMargin,
-            0,
-            AppSpacing.pageMargin,
-            AppSpacing.xl,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(product.nama, style: AppText.headlineMd(context)),
-              const SizedBox(height: 4),
-              Text(
-                '${formatRupiah(product.harga)}/${product.satuan} • Stok ${product.availableStock} • Dipesan ${product.bookedStock}',
-                style: AppText.monoMd(context),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (canClear) ...[
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    Navigator.pop(ctx);
-                    final delta =
-                        -(product.availableStock - product.bookedStock);
-                    final err = await widget.controller.adjustStock(
-                      product.id,
-                      delta,
-                    );
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          err ?? 'Stok ${product.nama} dikosongkan.',
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.layers_clear_outlined, size: 18),
-                  label: const Text('Kosongkan Stok (0)'),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: palette.error,
-                  foregroundColor: palette.onPrimary,
-                ),
-                onPressed: () async {
-                  Navigator.pop(ctx);
-                  await _confirmDeleteProduct(context, product);
-                },
-                icon: const Icon(Icons.delete_outline, size: 18),
-                label: const Text('Hapus Menu Permanen'),
-              ),
-            ],
-          ),
-        ),
+      builder: (ctx) => _ProductActionDialog(
+        product: product,
+        controller: widget.controller,
+        messenger: messenger,
+        onRequestDelete: () => _confirmDeleteProduct(context, product),
       ),
     );
   }
@@ -372,28 +311,38 @@ class _StokScreenState extends State<StokScreen> {
     Product product,
   ) async {
     final palette = context.palette;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showCenteredScaleDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Menu?'),
-        content: Text(
-          'Menu "${product.nama}" akan dihapus permanen dari katalog toko dan tidak ditawarkan lagi oleh Bot WA.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+      builder: (ctx) {
+        final dialogPalette = ctx.palette;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            side: BorderSide(color: dialogPalette.outlineVariant),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.error,
-              foregroundColor: palette.onPrimary,
+          title: const Text('Hapus Menu?'),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Text(
+              'Menu "${product.nama}" akan dihapus permanen dari katalog toko dan tidak ditawarkan lagi oleh Bot WA.',
             ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hapus'),
           ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.error,
+                foregroundColor: palette.onError,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Hapus'),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true) return;
@@ -402,6 +351,512 @@ class _StokScreenState extends State<StokScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(err ?? 'Menu "${product.nama}" berhasil dihapus.'),
+      ),
+    );
+  }
+}
+
+enum _ProductDialogStep { actions, edit, confirmExtremePrice }
+
+class _ProductActionDialog extends StatefulWidget {
+  const _ProductActionDialog({
+    required this.product,
+    required this.controller,
+    required this.messenger,
+    required this.onRequestDelete,
+  });
+
+  final Product product;
+  final AppController controller;
+  final ScaffoldMessengerState messenger;
+  final Future<void> Function() onRequestDelete;
+
+  @override
+  State<_ProductActionDialog> createState() => _ProductActionDialogState();
+}
+
+class _ProductActionDialogState extends State<_ProductActionDialog> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _priceCtrl;
+  late final TextEditingController _stockCtrl;
+
+  _ProductDialogStep _step = _ProductDialogStep.actions;
+  bool _saving = false;
+  String? _submitError;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.product.nama);
+    _priceCtrl = TextEditingController(text: '${widget.product.harga}');
+    _stockCtrl = TextEditingController(
+      text: '${widget.product.availableStock}',
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _priceCtrl.dispose();
+    _stockCtrl.dispose();
+    super.dispose();
+  }
+
+  ProductEditValidation _validate() => ProductEditValidator.validate(
+    product: widget.product,
+    rawNama: _nameCtrl.text,
+    rawHarga: _priceCtrl.text,
+    rawStock: _stockCtrl.text,
+  );
+
+  void _enterEditMode() {
+    setState(() {
+      _submitError = null;
+      _step = _ProductDialogStep.edit;
+    });
+  }
+
+  Future<void> _onTapSave(ProductEditValidation validation) async {
+    if (_saving || !validation.canSubmit) return;
+    if (validation.isExtremePriceChange) {
+      setState(() {
+        _submitError = null;
+        _step = _ProductDialogStep.confirmExtremePrice;
+      });
+      return;
+    }
+    await _performSave(validation);
+  }
+
+  Future<void> _performSave(ProductEditValidation validation) async {
+    if (_saving || !validation.canSubmit) return;
+    setState(() {
+      _saving = true;
+      _submitError = null;
+    });
+
+    final err = await widget.controller.updateProduct(
+      id: widget.product.id,
+      nama: validation.sanitizedNama,
+      harga: validation.parsedHarga!,
+      availableStock: validation.parsedStock!,
+    );
+
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        _saving = false;
+        _submitError = err;
+      });
+      return;
+    }
+
+    Navigator.pop(context);
+    widget.messenger.showSnackBar(
+      SnackBar(
+        content: Text('Produk "${validation.sanitizedNama}" diperbarui.'),
+      ),
+    );
+  }
+
+  Future<void> _clearStock() async {
+    if (_saving) return;
+    final p = widget.product;
+    final delta = -(p.availableStock - p.bookedStock);
+    Navigator.pop(context);
+    final err = await widget.controller.adjustStock(p.id, delta);
+    widget.messenger.showSnackBar(
+      SnackBar(content: Text(err ?? 'Stok ${p.nama} dikosongkan.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final switchDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+
+    final switcher = AnimatedSwitcher(
+      duration: switchDuration,
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          ...previousChildren,
+          if (currentChild != null) currentChild,
+        ],
+      ),
+      child: switch (_step) {
+        _ProductDialogStep.actions => _buildActionsStep(context),
+        _ProductDialogStep.edit => _buildEditStep(context),
+        _ProductDialogStep.confirmExtremePrice =>
+          _buildExtremePriceStep(context),
+      },
+    );
+
+    return PopScope(
+      canPop: !_saving,
+      child: Dialog(
+        backgroundColor: palette.surfaceLowest,
+        surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xl,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          side: BorderSide(color: palette.outlineVariant),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: disableAnimations
+                ? switcher
+                : AnimatedSize(
+                    duration: switchDuration,
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: switcher,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionsStep(BuildContext context) {
+    final palette = context.palette;
+    final product = widget.product;
+    final canClear = product.availableStock > product.bookedStock;
+
+    return Column(
+      key: const ValueKey('actions'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(product.nama, style: AppText.headlineMd(context)),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          '${formatRupiah(product.harga)}/${product.satuan} • Stok ${product.availableStock} • Dipesan ${product.bookedStock}',
+          style: AppText.monoMd(context),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(
+            backgroundColor: palette.secondaryContainer,
+            foregroundColor: palette.onSecondaryContainer,
+          ),
+          onPressed: _enterEditMode,
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: const Text('Edit Produk'),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (canClear) ...[
+          OutlinedButton.icon(
+            onPressed: _clearStock,
+            icon: const Icon(Icons.layers_clear_outlined, size: 18),
+            label: const Text('Kosongkan Stok (0)'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: palette.error,
+            foregroundColor: palette.onError,
+          ),
+          onPressed: () {
+            Navigator.pop(context);
+            widget.onRequestDelete();
+          },
+          icon: const Icon(Icons.delete_outline, size: 18),
+          label: const Text('Hapus Menu Permanen'),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Tutup'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEditStep(BuildContext context) {
+    final palette = context.palette;
+    final product = widget.product;
+    final validation = _validate();
+
+    return Column(
+      key: const ValueKey('edit'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text('Edit Produk', style: AppText.headlineMd(context)),
+            ),
+            Text(
+              '${validation.sanitizedNama.length}/${ProductEditValidator.maxNameLength}',
+              style: AppText.monoMd(
+                context,
+                size: 12,
+                color: validation.namaError != null
+                    ? palette.error
+                    : palette.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          controller: _nameCtrl,
+          enabled: !_saving,
+          textInputAction: TextInputAction.next,
+          onChanged: (_) => setState(() => _submitError = null),
+          decoration: InputDecoration(
+            labelText: 'Nama Produk',
+            errorText: validation.namaError,
+            errorMaxLines: 2,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          controller: _priceCtrl,
+          enabled: !_saving,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.next,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onChanged: (_) => setState(() => _submitError = null),
+          decoration: InputDecoration(
+            labelText: 'Harga (Rp)',
+            errorText: validation.hargaError,
+            errorMaxLines: 2,
+          ),
+        ),
+        if (validation.parsedHarga != null && validation.parsedHarga! > 0) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Pratinjau: ${formatRupiah(validation.parsedHarga!)}/${product.satuan}',
+            style: AppText.monoMd(context, color: palette.secondary, size: 12),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          controller: _stockCtrl,
+          enabled: !_saving,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onChanged: (_) => setState(() => _submitError = null),
+          decoration: InputDecoration(
+            labelText: 'Stok (${product.satuan})',
+            helperText:
+                'Sedang dipesan ${product.bookedStock}, stok tidak boleh lebih kecil',
+            helperMaxLines: 2,
+            errorText: validation.stockError,
+            errorMaxLines: 2,
+          ),
+        ),
+        if (validation.changes.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          _ChangesSummaryBox(changes: validation.changes),
+        ],
+        if (validation.isExtremePriceChange &&
+            validation.extremePriceWarning != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _ExtremePriceWarningBox(message: validation.extremePriceWarning!),
+        ],
+        if (_submitError != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            _submitError!,
+            style: AppText.bodyMd(context, color: palette.error),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: _saving
+                    ? null
+                    : () => setState(() {
+                        _submitError = null;
+                        _step = _ProductDialogStep.actions;
+                      }),
+                child: const Text('Batal'),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: FilledButton(
+                onPressed: (!_saving && validation.canSubmit)
+                    ? () => _onTapSave(validation)
+                    : null,
+                child: _saving
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: palette.onPrimary,
+                        ),
+                      )
+                    : const Text('Simpan'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExtremePriceStep(BuildContext context) {
+    final palette = context.palette;
+    final validation = _validate();
+
+    return Column(
+      key: const ValueKey('confirm_price'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Konfirmasi Perubahan Harga',
+          style: AppText.headlineMd(context),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (validation.extremePriceWarning != null)
+          _ExtremePriceWarningBox(message: validation.extremePriceWarning!),
+        if (validation.changes.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          _ChangesSummaryBox(changes: validation.changes),
+        ],
+        if (_submitError != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            _submitError!,
+            style: AppText.bodyMd(context, color: palette.error),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: _saving
+                    ? null
+                    : () => setState(() {
+                        _submitError = null;
+                        _step = _ProductDialogStep.edit;
+                      }),
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Periksa Lagi', maxLines: 1),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: FilledButton(
+                onPressed: (!_saving && validation.canSubmit)
+                    ? () => _performSave(validation)
+                    : null,
+                child: _saving
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: palette.onPrimary,
+                        ),
+                      )
+                    : const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('Ya, Simpan', maxLines: 1),
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ChangesSummaryBox extends StatelessWidget {
+  const _ChangesSummaryBox({required this.changes});
+
+  final List<ProductEditChange> changes;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: palette.surfaceLow,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: palette.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Ringkasan Perubahan',
+            style: AppText.labelMd(context, color: palette.primary),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          for (var i = 0; i < changes.length; i++) ...[
+            if (i > 0) const SizedBox(height: 2),
+            Text(
+              '${changes[i].fieldLabel}: ${changes[i].before} → ${changes[i].after}',
+              style: AppText.bodyMd(context, color: palette.onSurface),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ExtremePriceWarningBox extends StatelessWidget {
+  const _ExtremePriceWarningBox({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: palette.warningContainer,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: palette.warning.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 18,
+            color: palette.onWarningContainer,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: AppText.labelMd(
+                context,
+                color: palette.onWarningContainer,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -203,6 +203,41 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<String?> updateProduct({
+    required String id,
+    required String nama,
+    required int harga,
+    required int availableStock,
+  }) async {
+    final cleanName = ContentFilter.sanitizeText(nama);
+    if (cleanName.isEmpty) {
+      return 'Nama produk wajib diisi.';
+    }
+    if (cleanName.length > 80) {
+      return 'Nama produk maksimal 80 karakter.';
+    }
+    final filterErr = ContentFilter.validateCustomerFacingText(cleanName);
+    if (filterErr != null) return filterErr;
+    if (harga <= 0) {
+      return 'Harga harus lebih dari Rp 0.';
+    }
+    if (availableStock < 0 || availableStock > 999999) {
+      return 'Jumlah stok tidak valid.';
+    }
+    try {
+      await repo.updateProduct(
+        id: id,
+        nama: cleanName,
+        harga: harga,
+        availableStock: availableStock,
+      );
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
   Future<String?> addProduct({
     required String nama,
     required int harga,
