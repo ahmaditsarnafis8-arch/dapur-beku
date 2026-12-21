@@ -145,6 +145,29 @@ class DapurBekuRepository {
     });
   }
 
+  Future<void> deleteProduct(String productId) async {
+    final row = await _client
+        .from('products')
+        .select('booked_stock')
+        .eq('id', productId)
+        .eq('seller_id', _sellerId)
+        .maybeSingle();
+
+    final booked = (row?['booked_stock'] as num?)?.toInt() ?? 0;
+    if (booked > 0) {
+      throw PostgrestException(
+        message:
+            'Menu masih dipesan pembeli ($booked unit). Selesaikan atau batalkan order dulu.',
+      );
+    }
+
+    await _client
+        .from('products')
+        .delete()
+        .eq('id', productId)
+        .eq('seller_id', _sellerId);
+  }
+
   Future<void> approveOrderPayment({
     required String orderId,
     String? approvalId,

@@ -225,6 +225,19 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<String?> deleteProduct(Product product) async {
+    if (product.bookedStock > 0) {
+      return 'Menu masih dipesan pembeli (${product.bookedStock} ${product.satuan}). Selesaikan atau batalkan order dulu.';
+    }
+    try {
+      await repo.deleteProduct(product.id);
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
   Future<String?> approveOrder(OrderRecord order) async {
     try {
       final approval = pendingApprovalForOrder(order.id);

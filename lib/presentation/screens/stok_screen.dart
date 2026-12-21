@@ -162,15 +162,16 @@ class _StokScreenState extends State<StokScreen> {
                           if (i > 0) const Divider(),
                           _ProductStockTile(
                             product: filtered[i],
+                            onTap: () =>
+                                _openProductActionSheet(context, filtered[i]),
                             onDelta: (delta) async {
                               final err = await widget.controller.adjustStock(
                                 filtered[i].id,
                                 delta,
                               );
                               if (err != null && context.mounted) {
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(SnackBar(content: Text(err)));
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(SnackBar(content: Text(err)));
                               }
                             },
                           ),
@@ -295,6 +296,115 @@ class _StokScreenState extends State<StokScreen> {
       ),
     );
   }
+
+  Future<void> _openProductActionSheet(
+    BuildContext context,
+    Product product,
+  ) async {
+    final palette = context.palette;
+    final canClear = product.availableStock > product.bookedStock;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageMargin,
+            0,
+            AppSpacing.pageMargin,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(product.nama, style: AppText.headlineMd(context)),
+              const SizedBox(height: 4),
+              Text(
+                '${formatRupiah(product.harga)}/${product.satuan} • Stok ${product.availableStock} • Dipesan ${product.bookedStock}',
+                style: AppText.monoMd(context),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              if (canClear) ...[
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    final delta =
+                        -(product.availableStock - product.bookedStock);
+                    final err = await widget.controller.adjustStock(
+                      product.id,
+                      delta,
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          err ?? 'Stok ${product.nama} dikosongkan.',
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.layers_clear_outlined, size: 18),
+                  label: const Text('Kosongkan Stok (0)'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: palette.error,
+                  foregroundColor: palette.onPrimary,
+                ),
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  await _confirmDeleteProduct(context, product);
+                },
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: const Text('Hapus Menu Permanen'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteProduct(
+    BuildContext context,
+    Product product,
+  ) async {
+    final palette = context.palette;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Menu?'),
+        content: Text(
+          'Menu "${product.nama}" akan dihapus permanen dari katalog toko dan tidak ditawarkan lagi oleh Bot WA.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.error,
+              foregroundColor: palette.onPrimary,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    final err = await widget.controller.deleteProduct(product);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(err ?? 'Menu "${product.nama}" berhasil dihapus.'),
+      ),
+    );
+  }
 }
 
 class _FilterChip extends StatelessWidget {
@@ -334,10 +444,15 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _ProductStockTile extends StatelessWidget {
-  const _ProductStockTile({required this.product, required this.onDelta});
+  const _ProductStockTile({
+    required this.product,
+    required this.onDelta,
+    required this.onTap,
+  });
 
   final Product product;
   final ValueChanged<int> onDelta;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -356,71 +471,74 @@ class _ProductStockTile extends StatelessWidget {
       ),
     };
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(product.nama, style: AppText.titleMd(context)),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      '${formatRupiah(product.harga)}/${product.satuan}',
-                      style: AppText.monoMd(context),
-                    ),
-                    StatusPill(label: label, icon: icon, tone: tone),
-                  ],
-                ),
-                if (product.bookedStock > 0) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'Siap jual ${product.readyStock} • Dipesan ${product.bookedStock}',
-                    style: AppText.labelSm(context, color: palette.secondary),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(product.nama, style: AppText.titleMd(context)),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '${formatRupiah(product.harga)}/${product.satuan}',
+                        style: AppText.monoMd(context),
+                      ),
+                      StatusPill(label: label, icon: icon, tone: tone),
+                    ],
                   ),
+                  if (product.bookedStock > 0) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Siap jual ${product.readyStock} • Dipesan ${product.bookedStock}',
+                      style: AppText.labelSm(context, color: palette.secondary),
+                    ),
+                  ],
                 ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _StepperButton(
+                  icon: Icons.remove,
+                  filled: false,
+                  onTap: () => onDelta(-1),
+                ),
+                SizedBox(
+                  width: 36,
+                  child: Text(
+                    '${product.availableStock}',
+                    textAlign: TextAlign.center,
+                    style: AppText.monoMd(
+                      context,
+                      color: palette.onSurface,
+                      weight: FontWeight.w700,
+                      size: 15,
+                    ),
+                  ),
+                ),
+                _StepperButton(
+                  icon: Icons.add,
+                  filled: true,
+                  onTap: () => onDelta(1),
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _StepperButton(
-                icon: Icons.remove,
-                filled: false,
-                onTap: () => onDelta(-1),
-              ),
-              SizedBox(
-                width: 36,
-                child: Text(
-                  '${product.availableStock}',
-                  textAlign: TextAlign.center,
-                  style: AppText.monoMd(
-                    context,
-                    color: palette.onSurface,
-                    weight: FontWeight.w700,
-                    size: 15,
-                  ),
-                ),
-              ),
-              _StepperButton(
-                icon: Icons.add,
-                filled: true,
-                onTap: () => onDelta(1),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
