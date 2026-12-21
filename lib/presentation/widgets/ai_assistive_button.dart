@@ -4,6 +4,9 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../state/app_controller.dart';
+import 'ai_badge_tier.dart';
+
+export 'ai_badge_tier.dart';
 
 /// Tanda merek FrostBot untuk orb Asisten AI (ikon salju + percikan AI).
 class FrostBotMark extends StatelessWidget {
@@ -115,12 +118,12 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final count = widget.controller.aiInsightCount;
+    final alertCount = widget.controller.aiAlertCount;
 
     return Semantics(
       button: true,
       label: 'Asisten AI',
-      value: '$count saran',
+      value: AiBadgeTier.semanticsValue(alertCount),
       excludeSemantics: true,
       child: SizedBox(
         width: 54,
@@ -200,35 +203,11 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
                 ),
               ),
             ),
-            if (count > 0)
-              Positioned(
-                top: -2,
-                right: -2,
-                child: IgnorePointer(
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      minWidth: 22,
-                      minHeight: 22,
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: palette.headerControlBg,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: palette.headerOn, width: 1.5),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '$count',
-                      style: AppText.monoMd(
-                        context,
-                        color: palette.headerOn,
-                        size: 11,
-                        weight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            Positioned(
+              top: -2,
+              right: -2,
+              child: IgnorePointer(child: _AiAlertBadge(count: alertCount)),
+            ),
           ],
         ),
       ),
@@ -411,6 +390,357 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
           ),
         );
       },
+    );
+  }
+}
+
+class _AiAlertBadge extends StatefulWidget {
+  const _AiAlertBadge({required this.count});
+
+  final int count;
+
+  @override
+  State<_AiAlertBadge> createState() => _AiAlertBadgeState();
+}
+
+class _AiAlertBadgeState extends State<_AiAlertBadge>
+    with TickerProviderStateMixin {
+  static const Duration _tierTransitionDuration = Duration(milliseconds: 400);
+  static const Duration _visibilityDuration = Duration(milliseconds: 240);
+  static const Duration _countSwitchDuration = Duration(milliseconds: 180);
+
+  AnimationController? _blinkController;
+  AnimationController? _tierColorController;
+  AiBadgeTier _lastVisibleTier = AiBadgeTier.neutral;
+  int _lastVisibleCount = 0;
+
+  Color? _fromBase;
+  Color? _fromHighlight;
+  Color? _fromFg;
+  Color? _currentBase;
+  Color? _currentHighlight;
+  Color? _currentFg;
+  bool _paletteInitialized = false;
+
+  AiBadgeTier get _activeTier => AiBadgeTier.forCount(widget.count);
+  bool get _isVisible => widget.count > 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.count > 0) {
+      _lastVisibleCount = widget.count;
+      _lastVisibleTier = _activeTier;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final palette = context.palette;
+    final colors = _colorsForTier(palette, _lastVisibleTier);
+    if (!_paletteInitialized) {
+      _paletteInitialized = true;
+      _fromBase = colors.$1;
+      _fromHighlight = colors.$2;
+      _fromFg = colors.$3;
+      _currentBase = colors.$1;
+      _currentHighlight = colors.$2;
+      _currentFg = colors.$3;
+    } else if (_tierColorController == null ||
+        !_tierColorController!.isAnimating) {
+      _fromBase = colors.$1;
+      _fromHighlight = colors.$2;
+      _fromFg = colors.$3;
+      _currentBase = colors.$1;
+      _currentHighlight = colors.$2;
+      _currentFg = colors.$3;
+    }
+    _syncBlinkController();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AiAlertBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final prevTier = _lastVisibleTier;
+    if (widget.count > 0) {
+      _lastVisibleCount = widget.count;
+      _lastVisibleTier = _activeTier;
+      if (oldWidget.count <= 0) {
+        // Saat baru muncul dari kondisi tersembunyi, langsung pakai warna tier target.
+        final target = _colorsForTier(context.palette, _lastVisibleTier);
+        _tierColorController?.stop();
+        _fromBase = target.$1;
+        _fromHighlight = target.$2;
+        _fromFg = target.$3;
+        _currentBase = target.$1;
+        _currentHighlight = target.$2;
+        _currentFg = target.$3;
+      } else if (_lastVisibleTier != prevTier) {
+        _startTierColorTransition(_lastVisibleTier);
+      }
+    }
+    _syncBlinkController();
+  }
+
+  (Color base, Color highlight, Color fg) _colorsForTier(
+    AppPalette palette,
+    AiBadgeTier tier,
+  ) {
+    return switch (tier) {
+      AiBadgeTier.yellow => (
+        palette.aiBadgeYellowBg,
+        palette.aiBadgeYellowHighlight,
+        palette.aiBadgeYellowFg,
+      ),
+      AiBadgeTier.red => (
+        palette.aiBadgeRedBg,
+        palette.aiBadgeRedHighlight,
+        palette.aiBadgeRedFg,
+      ),
+      AiBadgeTier.none || AiBadgeTier.neutral => (
+        palette.aiBadgeNeutralBg,
+        palette.aiBadgeNeutralHighlight,
+        palette.aiBadgeNeutralFg,
+      ),
+    };
+  }
+
+  void _startTierColorTransition(AiBadgeTier targetTier) {
+    final palette = context.palette;
+    final target = _colorsForTier(palette, targetTier);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (disableAnimations) {
+      _tierColorController?.stop();
+      _fromBase = target.$1;
+      _fromHighlight = target.$2;
+      _fromFg = target.$3;
+      _currentBase = target.$1;
+      _currentHighlight = target.$2;
+      _currentFg = target.$3;
+      return;
+    }
+
+    _fromBase = _currentBase ?? target.$1;
+    _fromHighlight = _currentHighlight ?? target.$2;
+    _fromFg = _currentFg ?? target.$3;
+    final ctrl = _tierColorController ??= AnimationController(
+      vsync: this,
+      duration: _tierTransitionDuration,
+    )..addListener(_onTierColorTick);
+    ctrl.forward(from: 0.0);
+  }
+
+  void _onTierColorTick() {
+    final ctrl = _tierColorController;
+    if (ctrl == null || !mounted) return;
+    final target = _colorsForTier(context.palette, _lastVisibleTier);
+    final t = Curves.easeOutCubic.transform(ctrl.value);
+    _currentBase = Color.lerp(_fromBase ?? target.$1, target.$1, t)!;
+    _currentHighlight = Color.lerp(
+      _fromHighlight ?? target.$2,
+      target.$2,
+      t,
+    )!;
+    _currentFg = Color.lerp(_fromFg ?? target.$3, target.$3, t)!;
+  }
+
+  void _onBlinkStatus(AnimationStatus status) {
+    final ctrl = _blinkController;
+    if (ctrl == null || !mounted || !_isVisible) return;
+    if (status == AnimationStatus.completed) {
+      ctrl.reverse();
+    } else if (status == AnimationStatus.dismissed) {
+      ctrl.forward();
+    }
+  }
+
+  void _syncBlinkController() {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final targetHalf = _lastVisibleTier.halfCycleDuration;
+    final shouldBlink = _isVisible && !disableAnimations && targetHalf != null;
+
+    if (!shouldBlink) {
+      _disposeBlinkController();
+      return;
+    }
+
+    final existing = _blinkController;
+    if (existing == null) {
+      _blinkController = AnimationController(vsync: this, duration: targetHalf)
+        ..addStatusListener(_onBlinkStatus)
+        ..forward();
+    } else if (existing.duration != targetHalf) {
+      // Ubah durasi siklus tanpa melompatkan posisi animasi saat ini.
+      final currentValue = existing.value;
+      final isForward = existing.status != AnimationStatus.reverse;
+      existing.duration = targetHalf;
+      if (isForward) {
+        existing.forward(from: currentValue);
+      } else {
+        existing.reverse(from: currentValue);
+      }
+    } else if (!existing.isAnimating) {
+      if (existing.value >= 1.0) {
+        existing.reverse();
+      } else {
+        existing.forward();
+      }
+    }
+  }
+
+  void _disposeBlinkController() {
+    final ctrl = _blinkController;
+    if (ctrl == null) return;
+    _blinkController = null;
+    ctrl.removeStatusListener(_onBlinkStatus);
+    ctrl.stop();
+    ctrl.dispose();
+  }
+
+  @override
+  void dispose() {
+    _disposeBlinkController();
+    final colorCtrl = _tierColorController;
+    if (colorCtrl != null) {
+      colorCtrl.removeListener(_onTierColorTick);
+      colorCtrl.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final borderColor = isDark ? palette.surface : palette.headerOn;
+
+    final displayCount = widget.count > 0 ? widget.count : _lastVisibleCount;
+    final displayText = AiBadgeTier.formatCount(displayCount);
+    if (displayCount <= 0 && !_isVisible) {
+      return const SizedBox.shrink();
+    }
+
+    final fallbackColors = _colorsForTier(palette, _lastVisibleTier);
+    final visDuration = disableAnimations ? Duration.zero : _visibilityDuration;
+    final switchDuration = disableAnimations
+        ? Duration.zero
+        : _countSwitchDuration;
+
+    final listenables = <Listenable>[
+      if (_blinkController != null) _blinkController!,
+      if (_tierColorController != null) _tierColorController!,
+    ];
+
+    Widget buildBackground() {
+      if (listenables.isEmpty) {
+        final base = _currentBase ?? fallbackColors.$1;
+        final hi = _currentHighlight ?? fallbackColors.$2;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: base,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: borderColor, width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: hi.withValues(alpha: 0.24),
+                blurRadius: 4,
+              ),
+            ],
+          ),
+        );
+      }
+
+      return AnimatedBuilder(
+        animation: Listenable.merge(listenables),
+        builder: (context, _) {
+          final rawBlink = _blinkController?.value ?? 0.0;
+          final blinkT = disableAnimations
+              ? 0.0
+              : Curves.easeInOutSine.transform(rawBlink);
+          final base = _currentBase ?? fallbackColors.$1;
+          final hi = _currentHighlight ?? fallbackColors.$2;
+          final bg = Color.lerp(base, hi, blinkT)!;
+          final shadowAlpha = 0.14 + 0.34 * blinkT;
+          final blur = 3.0 + 7.0 * blinkT;
+          final spread = 1.2 * blinkT;
+
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: borderColor, width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: hi.withValues(alpha: shadowAlpha),
+                  blurRadius: blur,
+                  spreadRadius: spread,
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    }
+
+    Widget buildForegroundText() {
+      final fg = _currentFg ?? fallbackColors.$3;
+      final switcher = AnimatedSwitcher(
+        duration: switchDuration,
+        transitionBuilder: (child, anim) => FadeTransition(
+          opacity: anim,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.75, end: 1.0).animate(anim),
+            child: child,
+          ),
+        ),
+        child: Text(
+          displayText,
+          key: ValueKey(displayText),
+          style: AppText.monoMd(
+            context,
+            color: fg,
+            size: 11,
+            weight: FontWeight.w700,
+          ),
+        ),
+      );
+      return switcher;
+    }
+
+    return RepaintBoundary(
+      child: AnimatedScale(
+        scale: _isVisible ? 1.0 : 0.0,
+        duration: visDuration,
+        curve: Curves.easeOutCubic,
+        child: AnimatedOpacity(
+          opacity: _isVisible ? 1.0 : 0.0,
+          duration: visDuration,
+          curve: Curves.easeOutCubic,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(child: buildBackground()),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2,
+                  ),
+                  child: _tierColorController == null
+                      ? buildForegroundText()
+                      : AnimatedBuilder(
+                          animation: _tierColorController!,
+                          builder: (_, __) => buildForegroundText(),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -61,6 +61,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.loginCardBottom,
     required this.loginCardBorder,
     required this.loginCardShadow,
+    required this.aiBadgeNeutralBg,
+    required this.aiBadgeNeutralHighlight,
+    required this.aiBadgeNeutralFg,
+    required this.aiBadgeYellowBg,
+    required this.aiBadgeYellowHighlight,
+    required this.aiBadgeYellowFg,
+    required this.aiBadgeRedBg,
+    required this.aiBadgeRedHighlight,
+    required this.aiBadgeRedFg,
   });
 
   final Color primary;
@@ -130,6 +139,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color loginCardBorder;
   final Color loginCardShadow;
 
+  final Color aiBadgeNeutralBg;
+  final Color aiBadgeNeutralHighlight;
+  final Color aiBadgeNeutralFg;
+  final Color aiBadgeYellowBg;
+  final Color aiBadgeYellowHighlight;
+  final Color aiBadgeYellowFg;
+  final Color aiBadgeRedBg;
+  final Color aiBadgeRedHighlight;
+  final Color aiBadgeRedFg;
+
   static const light = AppPalette(
     primary: AppColors.primary,
     onPrimary: AppColors.onPrimary,
@@ -186,6 +205,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     loginCardBottom: Color(0xFFF3F8FF),
     loginCardBorder: Color.fromRGBO(255, 255, 255, 0.90),
     loginCardShadow: Color.fromRGBO(0x00, 0x27, 0x4E, 0.10),
+    aiBadgeNeutralBg: Color(0xFF0F172A),
+    aiBadgeNeutralHighlight: Color(0xFF334155),
+    aiBadgeNeutralFg: Color(0xFFFFFFFF),
+    aiBadgeYellowBg: Color(0xFFEAB308),
+    aiBadgeYellowHighlight: Color(0xFFFDE047),
+    aiBadgeYellowFg: Color(0xFF1A1C1F),
+    aiBadgeRedBg: Color(0xFFB91C1C),
+    aiBadgeRedHighlight: Color(0xFFDC2626),
+    aiBadgeRedFg: Color(0xFFFFFFFF),
   );
 
   static const dark = AppPalette(
@@ -244,6 +272,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     loginCardBottom: Color(0xFF161D26),
     loginCardBorder: Color.fromRGBO(255, 255, 255, 0.08),
     loginCardShadow: Color.fromRGBO(0, 0, 0, 0.45),
+    aiBadgeNeutralBg: Color(0xFFCBD5E1),
+    aiBadgeNeutralHighlight: Color(0xFFF1F5F9),
+    aiBadgeNeutralFg: Color(0xFF0F172A),
+    aiBadgeYellowBg: Color(0xFFFACC15),
+    aiBadgeYellowHighlight: Color(0xFFFEF08A),
+    aiBadgeYellowFg: Color(0xFF1A1C1F),
+    aiBadgeRedBg: Color(0xFFB91C1C),
+    aiBadgeRedHighlight: Color(0xFFDC2626),
+    aiBadgeRedFg: Color(0xFFFFFFFF),
   );
 
   @override
@@ -303,6 +340,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? loginCardBottom,
     Color? loginCardBorder,
     Color? loginCardShadow,
+    Color? aiBadgeNeutralBg,
+    Color? aiBadgeNeutralHighlight,
+    Color? aiBadgeNeutralFg,
+    Color? aiBadgeYellowBg,
+    Color? aiBadgeYellowHighlight,
+    Color? aiBadgeYellowFg,
+    Color? aiBadgeRedBg,
+    Color? aiBadgeRedHighlight,
+    Color? aiBadgeRedFg,
   }) {
     return AppPalette(
       primary: primary ?? this.primary,
@@ -360,6 +406,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
       loginCardBottom: loginCardBottom ?? this.loginCardBottom,
       loginCardBorder: loginCardBorder ?? this.loginCardBorder,
       loginCardShadow: loginCardShadow ?? this.loginCardShadow,
+      aiBadgeNeutralBg: aiBadgeNeutralBg ?? this.aiBadgeNeutralBg,
+      aiBadgeNeutralHighlight:
+          aiBadgeNeutralHighlight ?? this.aiBadgeNeutralHighlight,
+      aiBadgeNeutralFg: aiBadgeNeutralFg ?? this.aiBadgeNeutralFg,
+      aiBadgeYellowBg: aiBadgeYellowBg ?? this.aiBadgeYellowBg,
+      aiBadgeYellowHighlight:
+          aiBadgeYellowHighlight ?? this.aiBadgeYellowHighlight,
+      aiBadgeYellowFg: aiBadgeYellowFg ?? this.aiBadgeYellowFg,
+      aiBadgeRedBg: aiBadgeRedBg ?? this.aiBadgeRedBg,
+      aiBadgeRedHighlight: aiBadgeRedHighlight ?? this.aiBadgeRedHighlight,
+      aiBadgeRedFg: aiBadgeRedFg ?? this.aiBadgeRedFg,
     );
   }
 
@@ -462,6 +519,35 @@ class AppPalette extends ThemeExtension<AppPalette> {
       loginCardBottom: Color.lerp(loginCardBottom, other.loginCardBottom, t)!,
       loginCardBorder: Color.lerp(loginCardBorder, other.loginCardBorder, t)!,
       loginCardShadow: Color.lerp(loginCardShadow, other.loginCardShadow, t)!,
+      aiBadgeNeutralBg: Color.lerp(
+        aiBadgeNeutralBg,
+        other.aiBadgeNeutralBg,
+        t,
+      )!,
+      aiBadgeNeutralHighlight: Color.lerp(
+        aiBadgeNeutralHighlight,
+        other.aiBadgeNeutralHighlight,
+        t,
+      )!,
+      aiBadgeNeutralFg: Color.lerp(
+        aiBadgeNeutralFg,
+        other.aiBadgeNeutralFg,
+        t,
+      )!,
+      aiBadgeYellowBg: Color.lerp(aiBadgeYellowBg, other.aiBadgeYellowBg, t)!,
+      aiBadgeYellowHighlight: Color.lerp(
+        aiBadgeYellowHighlight,
+        other.aiBadgeYellowHighlight,
+        t,
+      )!,
+      aiBadgeYellowFg: Color.lerp(aiBadgeYellowFg, other.aiBadgeYellowFg, t)!,
+      aiBadgeRedBg: Color.lerp(aiBadgeRedBg, other.aiBadgeRedBg, t)!,
+      aiBadgeRedHighlight: Color.lerp(
+        aiBadgeRedHighlight,
+        other.aiBadgeRedHighlight,
+        t,
+      )!,
+      aiBadgeRedFg: Color.lerp(aiBadgeRedFg, other.aiBadgeRedFg, t)!,
     );
   }
 }

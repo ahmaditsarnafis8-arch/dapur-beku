@@ -85,6 +85,13 @@ class AppController extends ChangeNotifier {
     return count;
   }
 
+  /// Jumlah total peringatan aktif untuk badge angka AssistiveTouch AI.
+  int get aiAlertCount =>
+      attentionProducts.length +
+      pendingApprovals.length +
+      overstockProducts.length +
+      (isOverOrder ? 1 : 0);
+
   OrderRecord? orderById(String orderId) {
     for (final o in orders) {
       if (o.id == orderId) return o;
