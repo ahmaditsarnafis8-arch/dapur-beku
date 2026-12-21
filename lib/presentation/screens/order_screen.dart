@@ -9,6 +9,7 @@ import '../../data/models/order_record.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 import '../widgets/payment_widgets.dart';
+import '../widgets/tab_entrance.dart';
 
 class OrderScreen extends StatefulWidget {
   const OrderScreen({
@@ -55,7 +56,10 @@ class _OrderScreenState extends State<OrderScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(storeName: widget.controller.settings.storeName),
+          StaggerItem(
+            index: 0,
+            child: FrostHeader(storeName: widget.controller.settings.storeName),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
@@ -66,110 +70,134 @@ class _OrderScreenState extends State<OrderScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Rekap Order', style: AppText.headlineMd(context)),
+                StaggerItem(
+                  index: 1,
+                  child: Text(
+                    'Rekap Order',
+                    style: AppText.headlineMd(context),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
 
                 // Ringkasan Order
-                SurfaceCard(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Total Pendapatan',
-                              style: AppText.labelMd(context),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              formatRupiah(widget.controller.totalRevenue),
-                              style: AppText.monoMd(
-                                context,
-                                color: palette.primary,
-                                size: 18,
-                                weight: FontWeight.w700,
+                StaggerItem(
+                  index: 2,
+                  child: SurfaceCard(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Total Pendapatan',
+                                style: AppText.labelMd(context),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.surfaceLow,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              '${orders.length}',
-                              style: AppText.headlineMd(
-                                context,
-                                color: palette.primary,
+                              const SizedBox(height: 2),
+                              Text(
+                                formatRupiah(widget.controller.totalRevenue),
+                                style: AppText.monoMd(
+                                  context,
+                                  color: palette.primary,
+                                  size: 18,
+                                  weight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                            Text('Order Masuk', style: AppText.labelSm(context)),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.surfaceLow,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                '${orders.length}',
+                                style: AppText.headlineMd(
+                                  context,
+                                  color: palette.primary,
+                                ),
+                              ),
+                              Text(
+                                'Order Masuk',
+                                style: AppText.labelSm(context),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _Chip(
-                        label: 'Semua (${orders.length})',
-                        selected: _filter == 'semua',
-                        onTap: () => setState(() => _filter = 'semua'),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      _Chip(
-                        label: 'Dikemas ($dikemasCount)',
-                        selected: _filter == 'dikemas',
-                        onTap: () => setState(() => _filter = 'dikemas'),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      _Chip(
-                        label: 'Siap Kirim ($siapCount)',
-                        selected: _filter == 'siap',
-                        onTap: () => setState(() => _filter = 'siap'),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      _Chip(
-                        label: 'Selesai ($selesaiCount)',
-                        selected: _filter == 'selesai',
-                        onTap: () => setState(() => _filter = 'selesai'),
-                      ),
-                    ],
+                StaggerItem(
+                  index: 3,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _Chip(
+                          label: 'Semua (${orders.length})',
+                          selected: _filter == 'semua',
+                          onTap: () => setState(() => _filter = 'semua'),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        _Chip(
+                          label: 'Dikemas ($dikemasCount)',
+                          selected: _filter == 'dikemas',
+                          onTap: () => setState(() => _filter = 'dikemas'),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        _Chip(
+                          label: 'Siap Kirim ($siapCount)',
+                          selected: _filter == 'siap',
+                          onTap: () => setState(() => _filter = 'siap'),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        _Chip(
+                          label: 'Selesai ($selesaiCount)',
+                          selected: _filter == 'selesai',
+                          onTap: () => setState(() => _filter = 'selesai'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
                 if (filtered.isEmpty)
-                  const EmptyStateCard(
-                    icon: Icons.receipt_long_outlined,
-                    title: 'Belum ada pesanan',
-                    subtitle:
-                        'Pesanan yang masuk dari bot WhatsApp akan tampil otomatis di sini.',
+                  const StaggerItem(
+                    index: 4,
+                    child: EmptyStateCard(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'Belum ada pesanan',
+                      subtitle:
+                          'Pesanan yang masuk dari bot WhatsApp akan tampil otomatis di sini.',
+                    ),
                   )
                 else
-                  for (final order in filtered) ...[
-                    _OrderCard(
-                      order: order,
-                      pendingApproval: widget.controller
-                          .pendingApprovalForOrder(order.id),
-                      latestApproval: widget.controller.latestApprovalForOrder(
-                        order.id,
-                      ),
-                      controller: widget.controller,
+                  for (var i = 0; i < filtered.length; i++) ...[
+                    Builder(
+                      builder: (context) {
+                        final card = _OrderCard(
+                          order: filtered[i],
+                          pendingApproval: widget.controller
+                              .pendingApprovalForOrder(filtered[i].id),
+                          latestApproval: widget.controller
+                              .latestApprovalForOrder(filtered[i].id),
+                          controller: widget.controller,
+                        );
+                        return i < 2
+                            ? StaggerItem(index: 4 + i, child: card)
+                            : card;
+                      },
                     ),
                     const SizedBox(height: AppSpacing.md),
                   ],

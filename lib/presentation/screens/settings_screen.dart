@@ -13,6 +13,7 @@ import '../../core/utils/sales_report_xlsx.dart';
 import '../../state/app_controller.dart';
 import '../../state/theme_controller.dart';
 import '../widgets/app_chrome.dart';
+import '../widgets/tab_entrance.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -149,7 +150,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(storeName: s.storeName),
+          StaggerItem(index: 0, child: FrostHeader(storeName: s.storeName)),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
@@ -160,43 +161,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Settings', style: AppText.headlineMd(context)),
-                const SizedBox(height: AppSpacing.md),
-
-                // Profil Penjual
-                SurfaceCard(
-                  child: Row(
+                StaggerItem(
+                  index: 1,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ExcludeSemantics(
-                        child: CircleAvatar(
-                          radius: 24,
-                          backgroundColor: palette.secondaryContainer,
-                          child: Icon(
-                            Icons.storefront_rounded,
-                            size: 26,
-                            color: palette.onSecondaryContainer,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      Text('Settings', style: AppText.headlineMd(context)),
+                      const SizedBox(height: AppSpacing.md),
+
+                      // Profil Penjual
+                      SurfaceCard(
+                        child: Row(
                           children: [
-                            Text(ownerDisplay, style: AppText.titleMd(context)),
-                            Text(
-                              profileSubtitle,
-                              style: AppText.bodyMd(context),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            ExcludeSemantics(
+                              child: CircleAvatar(
+                                radius: 24,
+                                backgroundColor: palette.secondaryContainer,
+                                child: Icon(
+                                  Icons.storefront_rounded,
+                                  size: 26,
+                                  color: palette.onSecondaryContainer,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    ownerDisplay,
+                                    style: AppText.titleMd(context),
+                                  ),
+                                  Text(
+                                    profileSubtitle,
+                                    style: AppText.bodyMd(context),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Edit Profil',
+                              onPressed: () => _openEditProfileSheet(context),
+                              icon: const Icon(Icons.edit_outlined),
                             ),
                           ],
                         ),
-                      ),
-                      IconButton(
-                        tooltip: 'Edit Profil',
-                        onPressed: () => _openEditProfileSheet(context),
-                        icon: const Icon(Icons.edit_outlined),
                       ),
                     ],
                   ),
@@ -204,30 +216,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: AppSpacing.section),
 
                 // Bot WhatsApp Penjual (Pairing Code Real-Time)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Bot WhatsApp Penjual',
-                      style: AppText.titleMd(context),
-                    ),
-                    StatusPill(
-                      label: s.isWaConnected
-                          ? 'Terhubung'
-                          : (s.isWaPairing ? 'Menunggu Pairing' : 'Terputus'),
-                      icon: s.isWaConnected
-                          ? Icons.check_circle_outline
-                          : Icons.link_off,
-                      tone: s.isWaConnected
-                          ? BadgeTone.success
-                          : (s.isWaPairing
-                                ? BadgeTone.warning
-                                : BadgeTone.error),
-                    ),
-                  ],
+                StaggerItem(
+                  index: 2,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Bot WhatsApp Penjual',
+                        style: AppText.titleMd(context),
+                      ),
+                      StatusPill(
+                        label: s.isWaConnected
+                            ? 'Terhubung'
+                            : (s.isWaPairing ? 'Menunggu Pairing' : 'Terputus'),
+                        icon: s.isWaConnected
+                            ? Icons.check_circle_outline
+                            : Icons.link_off,
+                        tone: s.isWaConnected
+                            ? BadgeTone.success
+                            : (s.isWaPairing
+                                  ? BadgeTone.warning
+                                  : BadgeTone.error),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                SurfaceCard(
+                StaggerItem(
+                  index: 3,
+                  child: SurfaceCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -414,62 +431,79 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ],
                   ),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.section),
 
                 // Tampilan
-                Text('Tampilan', style: AppText.titleMd(context)),
-                const SizedBox(height: AppSpacing.md),
-                SurfaceCard(
+                StaggerItem(
+                  index: 4,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Tema Aplikasi', style: AppText.labelLg(context)),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Pilih tampilan terang, gelap, atau ikuti pengaturan perangkat.',
-                        style: AppText.bodyMd(context),
-                      ),
+                      Text('Tampilan', style: AppText.titleMd(context)),
                       const SizedBox(height: AppSpacing.md),
-                      ListenableBuilder(
-                        listenable: widget.themeController,
-                        builder: (context, _) {
-                          return SegmentedButton<ThemeMode>(
-                            showSelectedIcon: false,
-                            segments: const [
-                              ButtonSegment<ThemeMode>(
-                                value: ThemeMode.system,
-                                icon: Icon(Icons.brightness_auto, size: 18),
-                                label: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text('Sistem', maxLines: 1),
-                                ),
-                              ),
-                              ButtonSegment<ThemeMode>(
-                                value: ThemeMode.light,
-                                icon: Icon(Icons.light_mode, size: 18),
-                                label: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text('Terang', maxLines: 1),
-                                ),
-                              ),
-                              ButtonSegment<ThemeMode>(
-                                value: ThemeMode.dark,
-                                icon: Icon(Icons.dark_mode, size: 18),
-                                label: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text('Gelap', maxLines: 1),
-                                ),
-                              ),
-                            ],
-                            selected: {widget.themeController.mode},
-                            onSelectionChanged: (selection) {
-                              if (selection.isNotEmpty) {
-                                widget.themeController.setMode(selection.first);
-                              }
-                            },
-                          );
-                        },
+                      SurfaceCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Tema Aplikasi',
+                              style: AppText.labelLg(context),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Pilih tampilan terang, gelap, atau ikuti pengaturan perangkat.',
+                              style: AppText.bodyMd(context),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            ListenableBuilder(
+                              listenable: widget.themeController,
+                              builder: (context, _) {
+                                return SegmentedButton<ThemeMode>(
+                                  showSelectedIcon: false,
+                                  segments: const [
+                                    ButtonSegment<ThemeMode>(
+                                      value: ThemeMode.system,
+                                      icon: Icon(
+                                        Icons.brightness_auto,
+                                        size: 18,
+                                      ),
+                                      label: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text('Sistem', maxLines: 1),
+                                      ),
+                                    ),
+                                    ButtonSegment<ThemeMode>(
+                                      value: ThemeMode.light,
+                                      icon: Icon(Icons.light_mode, size: 18),
+                                      label: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text('Terang', maxLines: 1),
+                                      ),
+                                    ),
+                                    ButtonSegment<ThemeMode>(
+                                      value: ThemeMode.dark,
+                                      icon: Icon(Icons.dark_mode, size: 18),
+                                      label: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text('Gelap', maxLines: 1),
+                                      ),
+                                    ),
+                                  ],
+                                  selected: {widget.themeController.mode},
+                                  onSelectionChanged: (selection) {
+                                    if (selection.isNotEmpty) {
+                                      widget.themeController.setMode(
+                                        selection.first,
+                                      );
+                                    }
+                                  },
+                                );
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -477,7 +511,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: AppSpacing.section),
 
                 // Preferensi Agent AI
-                Text('Preferensi Agent AI', style: AppText.titleMd(context)),
+                StaggerItem(
+                  index: 5,
+                  child: Text(
+                    'Preferensi Agent AI',
+                    style: AppText.titleMd(context),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 SurfaceCard(
                   child: Column(

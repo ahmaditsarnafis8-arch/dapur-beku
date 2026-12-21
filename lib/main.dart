@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -54,6 +56,27 @@ class _DapurBekuAppState extends State<DapurBekuApp> {
   late final LocalNotificationService _localNotifications;
   AppController? _controller;
   NotificationController? _notificationController;
+  final List<({Timer timer, AppController? app, NotificationController? notif})>
+  _pendingDisposals = [];
+
+  void _retireControllers() {
+    final oldController = _controller;
+    final oldNotif = _notificationController;
+    _controller = null;
+    _notificationController = null;
+    if (oldController == null && oldNotif == null) return;
+
+    // Tunda dispose agar AppShell yang sedang fade-out tidak error.
+    late final ({Timer timer, AppController? app, NotificationController? notif})
+    entry;
+    final timer = Timer(const Duration(milliseconds: 400), () {
+      _pendingDisposals.remove(entry);
+      oldNotif?.dispose();
+      oldController?.dispose();
+    });
+    entry = (timer: timer, app: oldController, notif: oldNotif);
+    _pendingDisposals.add(entry);
+  }
 
   @override
   void initState() {
@@ -76,6 +99,12 @@ class _DapurBekuAppState extends State<DapurBekuApp> {
 
   @override
   void dispose() {
+    for (final entry in _pendingDisposals) {
+      entry.timer.cancel();
+      entry.notif?.dispose();
+      entry.app?.dispose();
+    }
+    _pendingDisposals.clear();
     _notificationController?.dispose();
     _controller?.dispose();
     super.dispose();
@@ -95,35 +124,57 @@ class _DapurBekuAppState extends State<DapurBekuApp> {
           home: StreamBuilder<AuthState>(
             stream: _authRepo.onAuthStateChange,
             builder: (context, snapshot) {
+              final disableAnimations = MediaQuery.disableAnimationsOf(context);
               final session =
                   snapshot.data?.session ??
                   Supabase.instance.client.auth.currentSession;
+              final Widget nextChild;
               if (session == null) {
-                _notificationController?.dispose();
-                _notificationController = null;
-                _controller?.dispose();
-                _controller = null;
-                return LoginScreen(authRepo: _authRepo);
+                if (_controller != null || _notificationController != null) {
+                  _retireControllers();
+                }
+                nextChild = LoginScreen(
+                  key: const ValueKey('auth_login'),
+                  authRepo: _authRepo,
+                );
+              } else {
+                if (_notificationController != null &&
+                    _notificationController!.userId != session.user.id) {
+                  _retireControllers();
+                }
+
+                _controller ??= AppController(authRepo: _authRepo, repo: _repo);
+                _notificationController ??= NotificationController(
+                  repo: _notifRepo,
+                  localNotifications: _localNotifications,
+                  userId: session.user.id,
+                );
+                nextChild = AppShell(
+                  key: ValueKey('auth_shell_${session.user.id}'),
+                  controller: _controller!,
+                  notificationController: _notificationController!,
+                  themeController: widget.themeController,
+                );
               }
 
-              if (_notificationController != null &&
-                  _notificationController!.userId != session.user.id) {
-                _notificationController?.dispose();
-                _notificationController = null;
-                _controller?.dispose();
-                _controller = null;
-              }
-
-              _controller ??= AppController(authRepo: _authRepo, repo: _repo);
-              _notificationController ??= NotificationController(
-                repo: _notifRepo,
-                localNotifications: _localNotifications,
-                userId: session.user.id,
-              );
-              return AppShell(
-                controller: _controller!,
-                notificationController: _notificationController!,
-                themeController: widget.themeController,
+              return AnimatedSwitcher(
+                duration: disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 320),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  if (disableAnimations) return child;
+                  final scale = Tween<double>(
+                    begin: 0.985,
+                    end: 1.0,
+                  ).animate(animation);
+                  return FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(scale: scale, child: child),
+                  );
+                },
+                child: nextChild,
               );
             },
           ),

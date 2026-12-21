@@ -10,6 +10,7 @@ import '../../data/models/product.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 import '../widgets/payment_widgets.dart';
+import '../widgets/tab_entrance.dart';
 
 class BerandaScreen extends StatelessWidget {
   const BerandaScreen({
@@ -30,15 +31,23 @@ class BerandaScreen extends StatelessWidget {
     final deliveries = controller.todayDeliveries;
     final approvals = controller.pendingApprovals;
     final restocks = controller.restockAlerts;
+    var staggerIdx = 1;
+    final approvalsStep = approvals.isNotEmpty ? staggerIdx++ : 0;
+    final stockStep = staggerIdx++;
+    final deliveryStep = staggerIdx++;
+    final restockStep = staggerIdx;
 
     return RefreshIndicator(
       onRefresh: controller.refresh,
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(
-            storeName: controller.settings.storeName,
-            bottomChild: _SummaryCard(controller: controller),
+          StaggerItem(
+            index: 0,
+            child: FrostHeader(
+              storeName: controller.settings.storeName,
+              bottomChild: _SummaryCard(controller: controller),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -60,197 +69,238 @@ class BerandaScreen extends StatelessWidget {
 
                 // Antrean Konfirmasi Bukti Transfer (HITL)
                 if (approvals.isNotEmpty) ...[
-                  _SectionHeader(
-                    title: 'Perlu Konfirmasi Bayar (${approvals.length})',
-                    actionLabel: 'Lihat Order',
-                    onAction: () => onNavigateTab(3),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  for (final a in approvals.take(3)) ...[
-                    _HitlCard(approval: a, controller: controller),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  const SizedBox(height: AppSpacing.md),
-                ],
-
-                // Section 1: Stok Perlu Perhatian
-                _SectionHeader(
-                  title: 'Stok Perlu Perhatian',
-                  actionLabel: 'Semua Stok',
-                  onAction: () => onNavigateTab(1),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                if (attention.isEmpty)
-                  const EmptyStateCard(
-                    icon: Icons.check_circle_outline,
-                    title: 'Semua stok aman',
-                    subtitle: 'Belum ada produk yang habis atau menipis.',
-                  )
-                else
-                  SurfaceCard(
-                    padding: EdgeInsets.zero,
+                  StaggerItem(
+                    index: approvalsStep,
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (var i = 0; i < attention.take(4).length; i++) ...[
-                          if (i > 0) const Divider(),
-                          _StockAttentionRow(
-                            product: attention[i],
-                            onTap: () => onNavigateTab(1),
-                          ),
+                        _SectionHeader(
+                          title: 'Perlu Konfirmasi Bayar (${approvals.length})',
+                          actionLabel: 'Lihat Order',
+                          onAction: () => onNavigateTab(3),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        for (final a in approvals.take(3)) ...[
+                          _HitlCard(approval: a, controller: controller),
+                          const SizedBox(height: AppSpacing.md),
                         ],
+                        const SizedBox(height: AppSpacing.md),
                       ],
                     ),
                   ),
+                ],
+
+                // Section 1: Stok Perlu Perhatian
+                StaggerItem(
+                  index: stockStep,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SectionHeader(
+                        title: 'Stok Perlu Perhatian',
+                        actionLabel: 'Semua Stok',
+                        onAction: () => onNavigateTab(1),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      if (attention.isEmpty)
+                        const EmptyStateCard(
+                          icon: Icons.check_circle_outline,
+                          title: 'Semua stok aman',
+                          subtitle: 'Belum ada produk yang habis atau menipis.',
+                        )
+                      else
+                        SurfaceCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              for (
+                                var i = 0;
+                                i < attention.take(4).length;
+                                i++
+                              ) ...[
+                                if (i > 0) const Divider(),
+                                _StockAttentionRow(
+                                  product: attention[i],
+                                  onTap: () => onNavigateTab(1),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.section),
 
                 // Section 2: Jadwal Kirim Hari Ini
-                _SectionHeader(
-                  title: 'Jadwal Kirim Hari Ini',
-                  actionLabel: 'Lihat Jadwal',
-                  onAction: () => onNavigateTab(4),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                if (deliveries.isEmpty)
-                  const EmptyStateCard(
-                    icon: Icons.local_shipping_outlined,
-                    title: 'Belum ada pengiriman hari ini',
-                    subtitle:
-                        'Order dengan jadwal hari ini akan tampil di sini.',
-                  )
-                else
-                  for (final order in deliveries.take(3)) ...[
-                    SurfaceCard(
-                      onTap: () => onNavigateTab(3),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                StaggerItem(
+                  index: deliveryStep,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SectionHeader(
+                        title: 'Jadwal Kirim Hari Ini',
+                        actionLabel: 'Lihat Jadwal',
+                        onAction: () => onNavigateTab(4),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      if (deliveries.isEmpty)
+                        const EmptyStateCard(
+                          icon: Icons.local_shipping_outlined,
+                          title: 'Belum ada pengiriman hari ini',
+                          subtitle:
+                              'Order dengan jadwal hari ini akan tampil di sini.',
+                        )
+                      else
+                        for (final order in deliveries.take(3)) ...[
+                          SurfaceCard(
+                            onTap: () => onNavigateTab(3),
+                            child: Row(
                               children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      order.scheduledTime.isEmpty
-                                          ? formatTime(order.createdAt)
-                                          : order.scheduledTime,
-                                      style: AppText.monoMd(
-                                        context,
-                                        color: palette.primary,
-                                        weight: FontWeight.w600,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Text(
+                                            order.scheduledTime.isEmpty
+                                                ? formatTime(order.createdAt)
+                                                : order.scheduledTime,
+                                            style: AppText.monoMd(
+                                              context,
+                                              color: palette.primary,
+                                              weight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          const SizedBox(width: AppSpacing.sm),
+                                          Expanded(
+                                            child: Text(
+                                              '${order.customerName} (WA)',
+                                              style: AppText.titleMd(context),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.sm),
-                                    Expanded(
-                                      child: Text(
-                                        '${order.customerName} (WA)',
-                                        style: AppText.titleMd(context),
-                                        maxLines: 1,
+                                      const SizedBox(height: AppSpacing.xs),
+                                      Text(
+                                        order.itemsSummary,
+                                        style: AppText.bodyMd(context),
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: AppSpacing.xs),
-                                Text(
-                                  order.itemsSummary,
-                                  style: AppText.bodyMd(context),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                                const SizedBox(width: AppSpacing.sm),
+                                StatusPill(
+                                  label: order.normalizedStatus,
+                                  icon: order.normalizedStatus == 'Siap Kirim'
+                                      ? Icons.check_circle_outline
+                                      : Icons.schedule,
+                                  tone: order.normalizedStatus == 'Siap Kirim'
+                                      ? BadgeTone.success
+                                      : BadgeTone.warning,
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          StatusPill(
-                            label: order.normalizedStatus,
-                            icon: order.normalizedStatus == 'Siap Kirim'
-                                ? Icons.check_circle_outline
-                                : Icons.schedule,
-                            tone: order.normalizedStatus == 'Siap Kirim'
-                                ? BadgeTone.success
-                                : BadgeTone.warning,
-                          ),
+                          const SizedBox(height: AppSpacing.md),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
+                    ],
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
 
                 // Section 3: Jadwal Restock
-                Text('Jadwal Restock', style: AppText.titleMd(context)),
-                const SizedBox(height: AppSpacing.md),
-                SurfaceCard(
+                StaggerItem(
+                  index: restockStep,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: palette.secondaryContainer,
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                            ),
-                            child: Icon(
-                              Icons.inventory_outlined,
-                              color: palette.onSecondaryContainer,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      Text('Jadwal Restock', style: AppText.titleMd(context)),
+                      const SizedBox(height: AppSpacing.md),
+                      SurfaceCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-                                Text(
-                                  'Belanja Supplier Utama',
-                                  style: AppText.titleMd(context),
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: palette.secondaryContainer,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.md,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.inventory_outlined,
+                                    color: palette.onSecondaryContainer,
+                                  ),
                                 ),
-                                Text(
-                                  restocks.isEmpty
-                                      ? 'Stok terpantau aman'
-                                      : '${restocks.length} saran restock aktif dari AI',
-                                  style: AppText.bodyMd(context),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Belanja Supplier Utama',
+                                        style: AppText.titleMd(context),
+                                      ),
+                                      Text(
+                                        restocks.isEmpty
+                                            ? 'Stok terpantau aman'
+                                            : '${restocks.length} saran restock aktif dari AI',
+                                        style: AppText.bodyMd(context),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        attention.isEmpty
-                            ? 'Belum ada produk habis atau menipis yang perlu dibeli.'
-                            : '${attention.length} produk yang habis & menipis sudah masuk catatan restock.',
-                        style: AppText.bodyMd(
-                          context,
-                          color: palette.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed: () => onNavigateTab(1),
-                              icon: const Icon(
-                                Icons.add_circle_outline,
-                                size: 18,
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              attention.isEmpty
+                                  ? 'Belum ada produk habis atau menipis yang perlu dibeli.'
+                                  : '${attention.length} produk yang habis & menipis sudah masuk catatan restock.',
+                              style: AppText.bodyMd(
+                                context,
+                                color: palette.onSurface,
                               ),
-                              label: const Text('Tambah Stok'),
                             ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          FilledButton.tonal(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: palette.secondaryContainer,
-                              foregroundColor: palette.onSecondaryContainer,
+                            const SizedBox(height: AppSpacing.md),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    onPressed: () => onNavigateTab(1),
+                                    icon: const Icon(
+                                      Icons.add_circle_outline,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Tambah Stok'),
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                FilledButton.tonal(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: palette.secondaryContainer,
+                                    foregroundColor:
+                                        palette.onSecondaryContainer,
+                                  ),
+                                  onPressed: () => onNavigateTab(4),
+                                  child: const Text('Atur Restock'),
+                                ),
+                              ],
                             ),
-                            onPressed: () => onNavigateTab(4),
-                            child: const Text('Atur Restock'),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),

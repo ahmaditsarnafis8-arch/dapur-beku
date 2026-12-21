@@ -10,6 +10,7 @@ import '../../data/models/product.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 import '../widgets/centered_dialog.dart';
+import '../widgets/tab_entrance.dart';
 
 class StokScreen extends StatefulWidget {
   const StokScreen({
@@ -65,7 +66,10 @@ class _StokScreenState extends State<StokScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(storeName: widget.controller.settings.storeName),
+          StaggerItem(
+            index: 0,
+            child: FrostHeader(storeName: widget.controller.settings.storeName),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
@@ -76,102 +80,114 @@ class _StokScreenState extends State<StokScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Text('Stok', style: AppText.headlineMd(context)),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    FilledButton.tonalIcon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: palette.secondaryContainer,
-                        foregroundColor: palette.onSecondaryContainer,
-                      ),
-                      onPressed: () => _openAddProductSheet(context),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Menu'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.lg),
-
-                TextField(
-                  controller: _searchCtrl,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    hintText: 'Cari nama produk...',
-                    prefixIcon: Icon(Icons.search),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+                StaggerItem(
+                  index: 1,
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      _FilterChip(
-                        label: 'Semua (${all.length})',
-                        selected: _filter == 'semua',
-                        onTap: () => setState(() => _filter = 'semua'),
+                      Expanded(
+                        child: Text('Stok', style: AppText.headlineMd(context)),
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      _FilterChip(
-                        label: 'Habis ($habisCount)',
-                        selected: _filter == 'habis',
-                        onTap: () => setState(() => _filter = 'habis'),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      _FilterChip(
-                        label: 'Menipis ($menipisCount)',
-                        selected: _filter == 'menipis',
-                        onTap: () => setState(() => _filter = 'menipis'),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      _FilterChip(
-                        label: 'Aman ($amanCount)',
-                        selected: _filter == 'aman',
-                        onTap: () => setState(() => _filter = 'aman'),
+                      FilledButton.tonalIcon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: palette.secondaryContainer,
+                          foregroundColor: palette.onSecondaryContainer,
+                        ),
+                        onPressed: () => _openAddProductSheet(context),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Menu'),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                if (filtered.isEmpty)
-                  const EmptyStateCard(
-                    icon: Icons.inventory_2_outlined,
-                    title: 'Produk tidak ditemukan',
-                    subtitle: 'Coba ubah filter atau kata kunci pencarian.',
-                  )
-                else
-                  SurfaceCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
+                StaggerItem(
+                  index: 2,
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      hintText: 'Cari nama produk...',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+
+                StaggerItem(
+                  index: 3,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
                       children: [
-                        for (var i = 0; i < filtered.length; i++) ...[
-                          if (i > 0) const Divider(),
-                          _ProductStockTile(
-                            product: filtered[i],
-                            onTap: () =>
-                                _openProductActionSheet(context, filtered[i]),
-                            onDelta: (delta) async {
-                              final err = await widget.controller.adjustStock(
-                                filtered[i].id,
-                                delta,
-                              );
-                              if (err != null && context.mounted) {
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(SnackBar(content: Text(err)));
-                              }
-                            },
-                          ),
-                        ],
+                        _FilterChip(
+                          label: 'Semua (${all.length})',
+                          selected: _filter == 'semua',
+                          onTap: () => setState(() => _filter = 'semua'),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        _FilterChip(
+                          label: 'Habis ($habisCount)',
+                          selected: _filter == 'habis',
+                          onTap: () => setState(() => _filter = 'habis'),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        _FilterChip(
+                          label: 'Menipis ($menipisCount)',
+                          selected: _filter == 'menipis',
+                          onTap: () => setState(() => _filter = 'menipis'),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        _FilterChip(
+                          label: 'Aman ($amanCount)',
+                          selected: _filter == 'aman',
+                          onTap: () => setState(() => _filter = 'aman'),
+                        ),
                       ],
                     ),
                   ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+
+                StaggerItem(
+                  index: 4,
+                  child: filtered.isEmpty
+                      ? const EmptyStateCard(
+                          icon: Icons.inventory_2_outlined,
+                          title: 'Produk tidak ditemukan',
+                          subtitle: 'Coba ubah filter atau kata kunci pencarian.',
+                        )
+                      : SurfaceCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < filtered.length; i++) ...[
+                                if (i > 0) const Divider(),
+                                _ProductStockTile(
+                                  product: filtered[i],
+                                  onTap: () => _openProductActionSheet(
+                                    context,
+                                    filtered[i],
+                                  ),
+                                  onDelta: (delta) async {
+                                    final err = await widget.controller
+                                        .adjustStock(filtered[i].id, delta);
+                                    if (err != null && context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            SnackBar(content: Text(err)),
+                                          );
+                                    }
+                                  },
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                ),
               ],
             ),
           ),

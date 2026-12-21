@@ -8,6 +8,7 @@ import '../../data/models/order_record.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 import '../widgets/payment_widgets.dart';
+import '../widgets/tab_entrance.dart';
 
 class JadwalScreen extends StatefulWidget {
   const JadwalScreen({
@@ -41,7 +42,10 @@ class _JadwalScreenState extends State<JadwalScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         children: [
-          FrostHeader(storeName: widget.controller.settings.storeName),
+          StaggerItem(
+            index: 0,
+            child: FrostHeader(storeName: widget.controller.settings.storeName),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
@@ -52,146 +56,180 @@ class _JadwalScreenState extends State<JadwalScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Jadwal Kirim & Restock',
-                  style: AppText.headlineMd(context),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Atur pengiriman pelanggan dan belanja stok',
-                  style: AppText.bodyMd(context),
+                StaggerItem(
+                  index: 1,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Jadwal Kirim & Restock',
+                        style: AppText.headlineMd(context),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Atur pengiriman pelanggan dan belanja stok',
+                        style: AppText.bodyMd(context),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
                 // Segmented Switch
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: palette.surfaceContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _SegmentButton(
-                          label: 'Jadwal Kirim',
-                          selected: _showKirim,
-                          onTap: () => setState(() => _showKirim = true),
+                StaggerItem(
+                  index: 2,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: palette.surfaceContainer,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _SegmentButton(
+                            label: 'Jadwal Kirim',
+                            selected: _showKirim,
+                            onTap: () => setState(() => _showKirim = true),
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: _SegmentButton(
-                          label: 'Jadwal Restock',
-                          selected: !_showKirim,
-                          onTap: () => setState(() => _showKirim = false),
+                        Expanded(
+                          child: _SegmentButton(
+                            label: 'Jadwal Restock',
+                            selected: !_showKirim,
+                            onTap: () => setState(() => _showKirim = false),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
                 if (_showKirim) ...[
                   if (scheduledOrders.isEmpty)
-                    const EmptyStateCard(
-                      icon: Icons.calendar_today_outlined,
-                      title: 'Tidak ada jadwal kirim aktif',
-                      subtitle:
-                          'Semua pesanan terjadwal sudah selesai dikirim.',
+                    const StaggerItem(
+                      index: 3,
+                      child: EmptyStateCard(
+                        icon: Icons.calendar_today_outlined,
+                        title: 'Tidak ada jadwal kirim aktif',
+                        subtitle:
+                            'Semua pesanan terjadwal sudah selesai dikirim.',
+                      ),
                     )
                   else
-                    for (final order in scheduledOrders) ...[
-                      _DeliveryCard(
-                        order: order,
-                        controller: widget.controller,
+                    for (var i = 0; i < scheduledOrders.length; i++) ...[
+                      Builder(
+                        builder: (context) {
+                          final card = _DeliveryCard(
+                            order: scheduledOrders[i],
+                            controller: widget.controller,
+                          );
+                          return i < 3
+                              ? StaggerItem(index: 3 + i, child: card)
+                              : card;
+                        },
                       ),
                       const SizedBox(height: AppSpacing.md),
                     ],
                 ] else ...[
                   if (restocks.isEmpty)
-                    const EmptyStateCard(
-                      icon: Icons.inventory_2_outlined,
-                      title: 'Belum ada saran restock',
-                      subtitle:
-                          'AI akan otomatis mencatat produk saat stok menyentuh batas minimum.',
+                    const StaggerItem(
+                      index: 3,
+                      child: EmptyStateCard(
+                        icon: Icons.inventory_2_outlined,
+                        title: 'Belum ada saran restock',
+                        subtitle:
+                            'AI akan otomatis mencatat produk saat stok menyentuh batas minimum.',
+                      ),
                     )
                   else
-                    for (final alert in restocks) ...[
-                      SurfaceCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                    for (var i = 0; i < restocks.length; i++) ...[
+                      Builder(
+                        builder: (context) {
+                          final alert = restocks[i];
+                          final card = SurfaceCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: palette.secondaryContainer,
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    Icons.inventory_outlined,
-                                    color: palette.onSecondaryContainer,
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        alert.productName,
-                                        style: AppText.titleMd(context),
-                                      ),
-                                      Text(
-                                        'Sisa ${alert.currentAvailable} • Rekomendasi +${alert.recommendedRestockQty}',
-                                        style: AppText.monoMd(
-                                          context,
-                                          color: palette.primary,
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: palette.secondaryContainer,
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.md,
                                         ),
                                       ),
-                                    ],
+                                      child: Icon(
+                                        Icons.inventory_outlined,
+                                        color: palette.onSecondaryContainer,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.md),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            alert.productName,
+                                            style: AppText.titleMd(context),
+                                          ),
+                                          Text(
+                                            'Sisa ${alert.currentAvailable} • Rekomendasi +${alert.recommendedRestockQty}',
+                                            style: AppText.monoMd(
+                                              context,
+                                              color: palette.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Text(
+                                  alert.aiReason,
+                                  style: AppText.bodyMd(context),
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton.icon(
+                                    onPressed: () async {
+                                      final err = await widget.controller
+                                          .applyRestockAlert(alert.id);
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            err ??
+                                                'Stok ${alert.productName} ditambah +${alert.recommendedRestockQty}.',
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.add_circle_outline,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      'Tambah Stok (+${alert.recommendedRestockQty})',
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(
-                              alert.aiReason,
-                              style: AppText.bodyMd(context),
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton.icon(
-                                onPressed: () async {
-                                  final err = await widget.controller
-                                      .applyRestockAlert(alert.id);
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        err ??
-                                            'Stok ${alert.productName} ditambah +${alert.recommendedRestockQty}.',
-                                      ),
-                                    ),
-                                  );
-                                },
-                                icon: const Icon(
-                                  Icons.add_circle_outline,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  'Tambah Stok (+${alert.recommendedRestockQty})',
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                          );
+                          return i < 3
+                              ? StaggerItem(index: 3 + i, child: card)
+                              : card;
+                        },
                       ),
                       const SizedBox(height: AppSpacing.md),
                     ],
