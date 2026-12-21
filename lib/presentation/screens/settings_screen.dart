@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/services/report_exporter.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/content_filter.dart';
 import '../../core/utils/error_message.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/sales_report.dart';
+import '../../core/utils/sales_report_xlsx.dart';
 import '../../state/app_controller.dart';
 import '../../state/theme_controller.dart';
 import '../widgets/app_chrome.dart';
@@ -17,11 +20,13 @@ class SettingsScreen extends StatefulWidget {
     required this.controller,
     required this.themeController,
     this.onNotificationTap,
+    this.reportExporter = exportSalesReportXlsx,
   });
 
   final AppController controller;
   final ThemeController themeController;
   final VoidCallback? onNotificationTap;
+  final SalesReportExporter reportExporter;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -33,6 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _requestingCode = false;
   bool _savingPersona = false;
   bool _signingOut = false;
+  String? _exportingReportKey;
   String? _personaError;
 
   static const _aiModes = ['Otomatis', 'Draft Dulu', 'Pantau Saja'];
@@ -78,6 +84,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  Future<void> _exportSalesReport(
+    BuildContext originContext, {
+    YearMonthKey? period,
+    String exportKey = '__all__',
+  }) async {
+    if (_exportingReportKey != null) return;
+
+    Rect? originRect;
+    final renderObject = originContext.findRenderObject();
+    if (renderObject is RenderBox && renderObject.hasSize) {
+      final offset = renderObject.localToGlobal(Offset.zero);
+      originRect = offset & renderObject.size;
+    }
+
+    setState(() => _exportingReportKey = exportKey);
+    try {
+      await Future<void>.delayed(Duration.zero);
+      final report = SalesReportBuilder.build(
+        storeName: widget.controller.settings.storeName,
+        orders: widget.controller.orders,
+        period: period,
+      );
+      final bytes = SalesReportXlsxWriter.encode(report);
+      final outcome = await widget.reportExporter(
+        bytes: bytes,
+        fileName: report.fileName,
+        sharePositionOrigin: originRect,
+      );
+      if (!mounted) return;
+      _snack(
+        outcome == ReportExportOutcome.cancelled
+            ? 'Pengunduhan laporan dibatalkan.'
+            : 'Laporan ${report.fileName} berhasil disiapkan.',
+      );
+    } catch (_) {
+      _snack('Gagal menyiapkan laporan penjualan.');
+    } finally {
+      if (mounted) {
+        setState(() => _exportingReportKey = null);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -93,7 +142,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (storeDisplay.isNotEmpty) storeDisplay,
       if (emailDisplay.isNotEmpty) emailDisplay,
     ].join(' • ');
-    final monthly = widget.controller.monthlySalesSummary.entries.toList();
+    final buckets = widget.controller.monthlySalesBuckets;
 
     return RefreshIndicator(
       onRefresh: widget.controller.refresh,
@@ -758,12 +807,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: AppSpacing.section),
 
                 // Riwayat Penjualan Bulanan
-                Text(
-                  'Riwayat Penjualan Bulanan',
-                  style: AppText.titleMd(context),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Riwayat Penjualan Bulanan',
+                        style: AppText.titleMd(context),
+                      ),
+                    ),
+                    Builder(
+                      builder: (btnCtx) {
+                        final isExportingAll =
+                            _exportingReportKey == '__all__';
+                        return TextButton(
+                          onPressed:
+                              (buckets.isEmpty || _exportingReportKey != null)
+                              ? null
+                              : () => _exportSalesReport(btnCtx),
+                          child: isExportingAll
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: palette.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    const Text('Menyiapkan...'),
+                                  ],
+                                )
+                              : const Text('Unduh Semua'),
+                        );
+                      },
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                if (monthly.isEmpty)
+                if (buckets.isEmpty)
                   const EmptyStateCard(
                     icon: Icons.bar_chart_outlined,
                     title: 'Belum ada transaksi lunas',
@@ -774,16 +859,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: EdgeInsets.zero,
                     child: Column(
                       children: [
-                        for (var i = 0; i < monthly.length; i++) ...[
+                        for (var i = 0; i < buckets.length; i++) ...[
                           if (i > 0) const Divider(),
                           ListTile(
                             title: Text(
-                              monthly[i].key,
+                              buckets[i].monthLabel,
                               style: AppText.titleMd(context),
                             ),
                             subtitle: Text(
-                              '${monthly[i].value.count} order • ${formatRupiah(monthly[i].value.revenue)}',
+                              '${buckets[i].orderCount} order • ${formatRupiah(buckets[i].totalRevenue)}',
                               style: AppText.monoMd(context),
+                            ),
+                            trailing: Builder(
+                              builder: (iconCtx) {
+                                final bucket = buckets[i];
+                                final isExportingThis =
+                                    _exportingReportKey ==
+                                    bucket.filePeriodSlug;
+                                return IconButton(
+                                  tooltip: 'Unduh laporan ${bucket.monthLabel}',
+                                  onPressed: _exportingReportKey != null
+                                      ? null
+                                      : () => _exportSalesReport(
+                                          iconCtx,
+                                          period: bucket.key,
+                                          exportKey: bucket.filePeriodSlug,
+                                        ),
+                                  icon: isExportingThis
+                                      ? SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: palette.primary,
+                                          ),
+                                        )
+                                      : const Icon(Icons.download_outlined),
+                                );
+                              },
                             ),
                           ),
                         ],
