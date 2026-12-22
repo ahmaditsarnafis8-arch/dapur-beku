@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// Layanan notifikasi lokal Android untuk order masuk, diterima, dan selesai.
@@ -10,47 +11,73 @@ abstract final class NotificationService {
   static const _channelName = 'Pesanan Dapur Beku';
   static const _channelDesc =
       'Notifikasi order masuk, pembayaran diterima, dan pesanan selesai';
+  static const _primaryIcon = 'ic_stat_notification';
+  static const _fallbackIcon = '@mipmap/ic_launcher';
 
-  static Future<void> init() async {
-    if (_initialized) return;
-    const androidInit = AndroidInitializationSettings(
-      '@drawable/ic_stat_notification',
-    );
-    const initSettings = InitializationSettings(android: androidInit);
+  static Future<void> init({bool requestPermission = false}) async {
+    if (_initialized || kIsWeb) return;
+    try {
+      await _initializePlugin(_primaryIcon);
+    } catch (e) {
+      debugPrint('Gagal init notifikasi dengan $_primaryIcon: $e');
+      try {
+        await _initializePlugin(_fallbackIcon);
+      } catch (fallbackErr) {
+        debugPrint('Gagal init notifikasi dengan $_fallbackIcon: $fallbackErr');
+        return;
+      }
+    }
+
+    try {
+      final androidImpl = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (requestPermission) {
+        await androidImpl?.requestNotificationsPermission();
+      }
+      await androidImpl?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _channelId,
+          _channelName,
+          description: _channelDesc,
+          importance: Importance.high,
+        ),
+      );
+      _initialized = true;
+    } catch (e) {
+      debugPrint('Gagal konfigurasi channel notifikasi: $e');
+    }
+  }
+
+  static Future<void> _initializePlugin(String icon) async {
+    final androidInit = AndroidInitializationSettings(icon);
+    final initSettings = InitializationSettings(android: androidInit);
     await _plugin.initialize(initSettings);
-
-    final androidImpl = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    await androidImpl?.requestNotificationsPermission();
-    await androidImpl?.createNotificationChannel(
-      const AndroidNotificationChannel(
-        _channelId,
-        _channelName,
-        description: _channelDesc,
-        importance: Importance.high,
-      ),
-    );
-    _initialized = true;
   }
 
   static Future<void> show({
     required String title,
     required String body,
   }) async {
-    if (!_initialized) {
-      await init();
+    if (kIsWeb) return;
+    try {
+      if (!_initialized) {
+        await init();
+      }
+      if (!_initialized) return;
+      const details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: _channelDesc,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      );
+      await _plugin.show(_nextId++, title, body, details);
+    } catch (e) {
+      debugPrint('Gagal menampilkan notifikasi lokal: $e');
     }
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _channelId,
-        _channelName,
-        channelDescription: _channelDesc,
-        importance: Importance.high,
-        priority: Priority.high,
-      ),
-    );
-    await _plugin.show(_nextId++, title, body, details);
   }
 }
