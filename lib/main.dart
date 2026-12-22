@@ -24,8 +24,11 @@ import 'state/theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('id_ID');
-  await NotificationService.init();
+  try {
+    await initializeDateFormatting('id_ID');
+  } catch (e) {
+    debugPrint('Gagal inisialisasi format tanggal id_ID: $e');
+  }
 
   final themeController = ThemeController();
   await themeController.load();
@@ -35,9 +38,22 @@ Future<void> main() async {
     return;
   }
 
-  await Supabase.initialize(url: Env.supabaseUrl, anonKey: Env.supabaseAnonKey);
+  try {
+    await Supabase.initialize(
+      url: Env.supabaseUrl,
+      anonKey: Env.supabaseAnonKey,
+    );
+  } catch (e) {
+    debugPrint('Gagal inisialisasi Supabase: $e');
+    runApp(_StartupErrorApp(themeController: themeController, message: '$e'));
+    return;
+  }
 
   runApp(DapurBekuApp(themeController: themeController));
+
+  // Jalankan inisialisasi notifikasi setelah frame pertama agar tidak
+  // pernah menghambat atau menggagalkan tampilan awal aplikasi.
+  unawaited(NotificationService.init());
 }
 
 class DapurBekuApp extends StatefulWidget {
@@ -249,6 +265,63 @@ class _MissingEnvView extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _StartupErrorApp extends StatelessWidget {
+  const _StartupErrorApp({
+    required this.themeController,
+    required this.message,
+  });
+
+  final ThemeController themeController;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: themeController,
+      builder: (context, _) {
+        return MaterialApp(
+          title: AppInfo.appName,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: themeController.mode,
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: ctx.palette.error,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Gagal Memulai Aplikasi',
+                        style: AppText.headlineMd(ctx),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        message,
+                        style: AppText.bodyMd(ctx),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

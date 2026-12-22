@@ -20,24 +20,11 @@ class LocalNotificationService {
     if (_initialized || kIsWeb) return;
 
     try {
-      const androidInit = AndroidInitializationSettings(
-        '@drawable/ic_stat_notification',
-      );
-      const darwinInit = DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      );
-      const settings = InitializationSettings(
-        android: androidInit,
-        iOS: darwinInit,
-        macOS: darwinInit,
-      );
-
-      await _plugin.initialize(
-        settings,
-        onDidReceiveNotificationResponse: (_) => _onNotificationTap?.call(),
-      );
+      try {
+        await _initializeWithIcon('ic_stat_notification');
+      } catch (_) {
+        await _initializeWithIcon('@mipmap/ic_launcher');
+      }
 
       final androidPlugin = _plugin
           .resolvePlatformSpecificImplementation<
@@ -55,6 +42,25 @@ class LocalNotificationService {
     } catch (_) {
       // Aman di lingkungan test atau platform tanpa implementasi lokal.
     }
+  }
+
+  Future<void> _initializeWithIcon(String icon) async {
+    final androidInit = AndroidInitializationSettings(icon);
+    const darwinInit = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
+    final settings = InitializationSettings(
+      android: androidInit,
+      iOS: darwinInit,
+      macOS: darwinInit,
+    );
+
+    await _plugin.initialize(
+      settings,
+      onDidReceiveNotificationResponse: (_) => _onNotificationTap?.call(),
+    );
   }
 
   /// Minta izin POST_NOTIFICATIONS setelah login (bukan saat cold start).
