@@ -17,6 +17,7 @@ import 'widgets/app_chrome.dart';
 import 'widgets/draggable_assistive_button.dart';
 import 'widgets/notification_center_sheet.dart';
 import 'widgets/notifications_sheet.dart';
+import 'widgets/tab_entrance.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -36,6 +37,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _index = AppTabs.beranda;
+  int _slideDirection = 0;
   StreamSubscription<AppNotification>? _notifSub;
 
   @override
@@ -76,7 +78,13 @@ class _AppShellState extends State<AppShell> {
     super.dispose();
   }
 
-  void _setTab(int i) => setState(() => _index = i);
+  void _setTab(int i) {
+    if (i == _index) return;
+    setState(() {
+      _slideDirection = i > _index ? 1 : -1;
+      _index = i;
+    });
+  }
 
   void _openNotifications() =>
       showNotificationsSheet(context, widget.controller, _setTab);
@@ -102,27 +110,47 @@ class _AppShellState extends State<AppShell> {
           }
 
           final pages = [
-            BerandaScreen(
-              controller: widget.controller,
-              onNavigateTab: _setTab,
-              onNotificationTap: _openNotifications,
+            TabEntrance(
+              isActive: _index == AppTabs.beranda,
+              slideDirection: _slideDirection,
+              child: BerandaScreen(
+                controller: widget.controller,
+                onNavigateTab: _setTab,
+                onNotificationTap: _openNotifications,
+              ),
             ),
-            StokScreen(
-              controller: widget.controller,
-              onNotificationTap: _openNotifications,
+            TabEntrance(
+              isActive: _index == AppTabs.stok,
+              slideDirection: _slideDirection,
+              child: StokScreen(
+                controller: widget.controller,
+                onNotificationTap: _openNotifications,
+              ),
             ),
-            SettingsScreen(
-              controller: widget.controller,
-              themeController: widget.themeController,
-              onNotificationTap: _openNotifications,
+            TabEntrance(
+              isActive: _index == AppTabs.settings,
+              slideDirection: _slideDirection,
+              child: SettingsScreen(
+                controller: widget.controller,
+                themeController: widget.themeController,
+                onNotificationTap: _openNotifications,
+              ),
             ),
-            OrderScreen(
-              controller: widget.controller,
-              onNotificationTap: _openNotifications,
+            TabEntrance(
+              isActive: _index == AppTabs.order,
+              slideDirection: _slideDirection,
+              child: OrderScreen(
+                controller: widget.controller,
+                onNotificationTap: _openNotifications,
+              ),
             ),
-            JadwalScreen(
-              controller: widget.controller,
-              onNotificationTap: _openNotifications,
+            TabEntrance(
+              isActive: _index == AppTabs.jadwal,
+              slideDirection: _slideDirection,
+              child: JadwalScreen(
+                controller: widget.controller,
+                onNotificationTap: _openNotifications,
+              ),
             ),
           ];
 

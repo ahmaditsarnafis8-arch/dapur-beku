@@ -1,6 +1,7 @@
 /// Konstanta teks untuk informasi aplikasi ("Tentang Dapur Beku").
 abstract final class AppInfo {
   static const appName = 'Dapur Beku';
+  static const logoAssetPath = 'assets/logo/app_logo.png';
   static const sheetTitle = 'Tentang Dapur Beku';
   static const semanticsLabel = 'Tentang Dapur Beku';
   static const tagline = 'Asisten pintar penjual frozen food';

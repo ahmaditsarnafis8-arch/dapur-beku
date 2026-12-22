@@ -7,6 +7,7 @@ import '../core/services/notification_service.dart';
 import '../core/utils/content_filter.dart';
 import '../core/utils/error_message.dart';
 import '../core/utils/formatters.dart';
+import '../core/utils/sales_report.dart';
 import '../data/models/hitl_approval.dart';
 import '../data/models/order_record.dart';
 import '../data/models/product.dart';
@@ -84,6 +85,13 @@ class AppController extends ChangeNotifier {
     return count;
   }
 
+  /// Jumlah total peringatan aktif untuk badge angka AssistiveTouch AI.
+  int get aiAlertCount =>
+      attentionProducts.length +
+      pendingApprovals.length +
+      overstockProducts.length +
+      (isOverOrder ? 1 : 0);
+
   OrderRecord? orderById(String orderId) {
     for (final o in orders) {
       if (o.id == orderId) return o;
@@ -105,13 +113,18 @@ class AppController extends ChangeNotifier {
     return null;
   }
 
+  /// Bucket penjualan bulanan berbasis waktu lokal untuk Settings & ekspor laporan.
+  List<MonthlySalesBucket> get monthlySalesBuckets =>
+      groupPaidOrdersByMonth(orders);
+
   /// Ringkasan penjualan per bulan untuk tab Settings.
   Map<String, ({int count, int revenue})> get monthlySalesSummary {
     final map = <String, ({int count, int revenue})>{};
-    for (final o in activeOrders.where((o) => o.isPaid)) {
-      final key = formatMonthYear(o.createdAt);
-      final prev = map[key] ?? (count: 0, revenue: 0);
-      map[key] = (count: prev.count + 1, revenue: prev.revenue + o.totalAmount);
+    for (final bucket in monthlySalesBuckets) {
+      map[bucket.monthLabel] = (
+        count: bucket.orderCount,
+        revenue: bucket.totalRevenue,
+      );
     }
     return map;
   }
@@ -196,6 +209,41 @@ class AppController extends ChangeNotifier {
   Future<String?> adjustStock(String productId, int delta) async {
     try {
       await repo.adjustStock(productId, delta);
+      await refresh();
+      return null;
+    } catch (e) {
+      return friendlyError(e);
+    }
+  }
+
+  Future<String?> updateProduct({
+    required String id,
+    required String nama,
+    required int harga,
+    required int availableStock,
+  }) async {
+    final cleanName = ContentFilter.sanitizeText(nama);
+    if (cleanName.isEmpty) {
+      return 'Nama produk wajib diisi.';
+    }
+    if (cleanName.length > 80) {
+      return 'Nama produk maksimal 80 karakter.';
+    }
+    final filterErr = ContentFilter.validateCustomerFacingText(cleanName);
+    if (filterErr != null) return filterErr;
+    if (harga <= 0) {
+      return 'Harga harus lebih dari Rp 0.';
+    }
+    if (availableStock < 0 || availableStock > 999999) {
+      return 'Jumlah stok tidak valid.';
+    }
+    try {
+      await repo.updateProduct(
+        id: id,
+        nama: cleanName,
+        harga: harga,
+        availableStock: availableStock,
+      );
       await refresh();
       return null;
     } catch (e) {

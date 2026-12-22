@@ -6,7 +6,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 
-/// Logo salju yang dapat diketuk untuk membuka info "Tentang Dapur Beku".
+/// Logo aplikasi yang dapat diketuk untuk membuka info "Tentang Dapur Beku".
 class FrostLogoButton extends StatelessWidget {
   const FrostLogoButton({
     super.key,
@@ -24,28 +24,32 @@ class FrostLogoButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final radius = BorderRadius.circular(borderRadius);
     return Semantics(
       button: true,
       label: AppInfo.semanticsLabel,
       child: Material(
         color: palette.headerControlBg,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(borderRadius),
+          borderRadius: radius,
           side: borderColor != null
               ? BorderSide(color: borderColor!)
               : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(borderRadius),
+          borderRadius: radius,
           onTap: () => showAboutDapurBekuSheet(context),
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(
-              Icons.ac_unit,
-              color: palette.headerOn,
-              size: iconSize,
+            child: Image.asset(
+              AppInfo.logoAssetPath,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
             ),
           ),
         ),
@@ -315,6 +319,7 @@ class _AboutHeroCard extends StatelessWidget {
               Container(
                 width: 64,
                 height: 64,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: palette.headerControlBg,
                   borderRadius: BorderRadius.circular(18),
@@ -322,7 +327,14 @@ class _AboutHeroCard extends StatelessWidget {
                     color: palette.headerOn.withValues(alpha: 0.12),
                   ),
                 ),
-                child: Icon(Icons.ac_unit, color: palette.headerOn, size: 32),
+                child: Image.asset(
+                  AppInfo.logoAssetPath,
+                  width: 64,
+                  height: 64,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  excludeFromSemantics: true,
+                ),
               ),
             ],
           ),

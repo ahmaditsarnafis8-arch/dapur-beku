@@ -116,6 +116,23 @@ class DapurBekuRepository {
     );
   }
 
+  Future<void> updateProduct({
+    required String id,
+    required String nama,
+    required int harga,
+    required int availableStock,
+  }) async {
+    await _client.rpc(
+      'update_product',
+      params: {
+        'p_product_id': id,
+        'p_nama': nama.trim(),
+        'p_harga': harga,
+        'p_available_stock': availableStock,
+      },
+    );
+  }
+
   Future<void> addProduct({
     required String nama,
     required int harga,

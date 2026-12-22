@@ -81,6 +81,15 @@ void _expectPaletteEquals(AppPalette actual, AppPalette expected) {
   expect(actual.loginCardBottom, expected.loginCardBottom);
   expect(actual.loginCardBorder, expected.loginCardBorder);
   expect(actual.loginCardShadow, expected.loginCardShadow);
+  expect(actual.aiBadgeNeutralBg, expected.aiBadgeNeutralBg);
+  expect(actual.aiBadgeNeutralHighlight, expected.aiBadgeNeutralHighlight);
+  expect(actual.aiBadgeNeutralFg, expected.aiBadgeNeutralFg);
+  expect(actual.aiBadgeYellowBg, expected.aiBadgeYellowBg);
+  expect(actual.aiBadgeYellowHighlight, expected.aiBadgeYellowHighlight);
+  expect(actual.aiBadgeYellowFg, expected.aiBadgeYellowFg);
+  expect(actual.aiBadgeRedBg, expected.aiBadgeRedBg);
+  expect(actual.aiBadgeRedHighlight, expected.aiBadgeRedHighlight);
+  expect(actual.aiBadgeRedFg, expected.aiBadgeRedFg);
 }
 
 void main() {
@@ -188,6 +197,27 @@ void main() {
           ),
           'secondary/loginCardTop': (p.secondary, p.loginCardTop),
           'secondary/loginCardBottom': (p.secondary, p.loginCardBottom),
+          'aiBadgeNeutralFg/aiBadgeNeutralBg': (
+            p.aiBadgeNeutralFg,
+            p.aiBadgeNeutralBg,
+          ),
+          'aiBadgeNeutralFg/aiBadgeNeutralHighlight': (
+            p.aiBadgeNeutralFg,
+            p.aiBadgeNeutralHighlight,
+          ),
+          'aiBadgeYellowFg/aiBadgeYellowBg': (
+            p.aiBadgeYellowFg,
+            p.aiBadgeYellowBg,
+          ),
+          'aiBadgeYellowFg/aiBadgeYellowHighlight': (
+            p.aiBadgeYellowFg,
+            p.aiBadgeYellowHighlight,
+          ),
+          'aiBadgeRedFg/aiBadgeRedBg': (p.aiBadgeRedFg, p.aiBadgeRedBg),
+          'aiBadgeRedFg/aiBadgeRedHighlight': (
+            p.aiBadgeRedFg,
+            p.aiBadgeRedHighlight,
+          ),
         };
 
         for (final pair in pairs.entries) {
@@ -213,6 +243,7 @@ void main() {
           final pairs = <String, (Color, Color)>{
             'headerOn/orbGradientStart': (p.headerOn, p.orbGradientStart),
             'headerOn/orbGradientEnd': (p.headerOn, p.orbGradientEnd),
+            'aiBadgeNeutralBg/surface': (p.aiBadgeNeutralBg, p.surface),
           };
           for (final pair in pairs.entries) {
             final ratio = _contrastRatio(pair.value.$1, pair.value.$2);
