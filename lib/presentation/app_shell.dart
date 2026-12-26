@@ -38,6 +38,8 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = AppTabs.beranda;
   int _slideDirection = 0;
+  final ValueNotifier<int> _openRestockSignal = ValueNotifier<int>(0);
+  final ValueNotifier<int> _openJadwalKirimSignal = ValueNotifier<int>(0);
   StreamSubscription<AppNotification>? _notifSub;
 
   @override
@@ -75,6 +77,8 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _notifSub?.cancel();
+    _openRestockSignal.dispose();
+    _openJadwalKirimSignal.dispose();
     super.dispose();
   }
 
@@ -84,6 +88,16 @@ class _AppShellState extends State<AppShell> {
       _slideDirection = i > _index ? 1 : -1;
       _index = i;
     });
+  }
+
+  void _openRestockTab() {
+    _openRestockSignal.value++;
+    _setTab(AppTabs.jadwal);
+  }
+
+  void _openJadwalKirimTab() {
+    _openJadwalKirimSignal.value++;
+    _setTab(AppTabs.jadwal);
   }
 
   void _openNotifications() =>
@@ -150,6 +164,8 @@ class _AppShellState extends State<AppShell> {
               child: JadwalScreen(
                 controller: widget.controller,
                 onNotificationTap: _openNotifications,
+                openRestockSignal: _openRestockSignal,
+                openKirimSignal: _openJadwalKirimSignal,
               ),
             ),
           ];
@@ -170,6 +186,8 @@ class _AppShellState extends State<AppShell> {
                       child: DraggableAssistiveButton(
                         controller: widget.controller,
                         onNavigateTab: _setTab,
+                        onNavigateRestock: _openRestockTab,
+                        onNavigateJadwalKirim: _openJadwalKirimTab,
                       ),
                     ),
                   Positioned(
@@ -178,6 +196,8 @@ class _AppShellState extends State<AppShell> {
                     bottom: 0,
                     child: FloatingGlassNav(
                       currentIndex: _index,
+                      orderBadgeCount: widget.controller.incomingOrderCount,
+                      jadwalBadgeCount: widget.controller.jadwalTotalCount,
                       onSelect: _setTab,
                     ),
                   ),

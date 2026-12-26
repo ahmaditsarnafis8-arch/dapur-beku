@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/config/app_info.dart';
 import '../../core/theme/app_palette.dart';
@@ -12,7 +15,7 @@ import 'notification_center_sheet.dart';
 export 'floating_glass_nav.dart';
 
 /// Header Frost-Navy atas yang konsisten di semua 5 tab utama (parity Stitch).
-class FrostHeader extends StatelessWidget {
+class FrostHeader extends StatefulWidget {
   const FrostHeader({
     super.key,
     required this.storeName,
@@ -23,6 +26,29 @@ class FrostHeader extends StatelessWidget {
   final Widget? bottomChild;
 
   @override
+  State<FrostHeader> createState() => _FrostHeaderState();
+}
+
+class _FrostHeaderState extends State<FrostHeader> {
+  Timer? _clockTimer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final colorScheme = Theme.of(context).colorScheme;
@@ -31,11 +57,27 @@ class FrostHeader extends StatelessWidget {
     final notifController = scope?.notifier;
     final unreadCount = notifController?.unreadCount ?? 0;
     final badgeText = notifController?.unreadBadgeLabel ?? '';
-    final storeLabel = storeLabelFor(storeName);
-    final dateLabel = formatLongDate(DateTime.now());
+    final storeLabel = storeLabelFor(widget.storeName);
+    final dateLabel = formatHeaderDate(_now);
+    final timeLabel = formatRealtimeClock(_now);
     final headerSemantics = headerSemanticsLabel(
       storeLabel: storeLabel,
-      dateLabel: dateLabel,
+      dateLabel: '$dateLabel, $timeLabel',
+    );
+    final dateStyle = GoogleFonts.outfit(
+      fontSize: 13,
+      height: 1.2,
+      letterSpacing: 0.15,
+      fontWeight: FontWeight.w500,
+      color: palette.headerOnMuted,
+    );
+    final clockStyle = GoogleFonts.jetBrainsMono(
+      fontSize: 15,
+      height: 1.2,
+      letterSpacing: 0.4,
+      fontWeight: FontWeight.w600,
+      color: palette.headerOn.withValues(alpha: 0.96),
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -52,74 +94,39 @@ class FrostHeader extends StatelessWidget {
         ),
         padding: EdgeInsets.fromLTRB(
           AppSpacing.pageMargin,
-          topPad + AppSpacing.lg,
+          topPad + AppSpacing.md + 2,
           AppSpacing.pageMargin,
-          AppSpacing.xl,
+          widget.bottomChild != null ? AppSpacing.lg : AppSpacing.md + 4,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const FrostLogoButton(
-                  size: 40,
-                  iconSize: 22,
+                  size: 48,
+                  iconSize: 24,
                   borderRadius: AppRadius.md,
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: AppSpacing.sm + 4),
                 Expanded(
                   child: Semantics(
                     container: true,
                     label: headerSemantics,
                     child: ExcludeSemantics(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppInfo.appName,
-                            style: AppText.headlineMd(
-                              context,
-                              color: palette.headerOn,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (storeLabel != null)
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.storefront_outlined,
-                                  size: 14,
-                                  color: palette.headerOn.withValues(
-                                    alpha: 0.9,
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.xs),
-                                Expanded(
-                                  child: Text(
-                                    storeLabel,
-                                    style: AppText.labelLg(
-                                      context,
-                                      color: palette.headerOn.withValues(
-                                        alpha: 0.9,
-                                      ),
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          Text(
-                            dateLabel,
-                            style: AppText.labelMd(
-                              context,
-                              color: palette.headerOnMuted,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                      child: Text(
+                        AppInfo.appName,
+                        style: AppText.headlineMd(
+                          context,
+                          color: palette.headerOn,
+                        ).copyWith(
+                          fontSize: 21,
+                          height: 1.15,
+                          letterSpacing: -0.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
@@ -141,8 +148,8 @@ class FrostHeader extends StatelessWidget {
                               onNavigateTab: scope!.onNavigateTab,
                             ),
                       child: SizedBox(
-                        width: 44,
-                        height: 44,
+                        width: 40,
+                        height: 40,
                         child: Stack(
                           clipBehavior: Clip.none,
                           alignment: Alignment.center,
@@ -150,16 +157,16 @@ class FrostHeader extends StatelessWidget {
                             Icon(
                               Icons.notifications_outlined,
                               color: palette.headerOn,
-                              size: 22,
+                              size: 20,
                             ),
                             if (unreadCount > 0)
                               Positioned(
-                                top: 4,
-                                right: 4,
+                                top: 3,
+                                right: 3,
                                 child: Container(
                                   constraints: const BoxConstraints(
-                                    minWidth: 18,
-                                    minHeight: 18,
+                                    minWidth: 17,
+                                    minHeight: 17,
                                   ),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 4,
@@ -178,7 +185,7 @@ class FrostHeader extends StatelessWidget {
                                     style: AppText.monoMd(
                                       context,
                                       color: colorScheme.onError,
-                                      size: 10,
+                                      size: 9.5,
                                       weight: FontWeight.w700,
                                     ),
                                   ),
@@ -192,9 +199,75 @@ class FrostHeader extends StatelessWidget {
                 ),
               ],
             ),
-            if (bottomChild != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              bottomChild!,
+            const SizedBox(height: AppSpacing.md),
+            ExcludeSemantics(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: storeLabel != null
+                        ? Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.storefront_outlined,
+                                  size: 26,
+                                  color: palette.headerOn.withValues(
+                                    alpha: 0.92,
+                                  ),
+                                ),
+                                const SizedBox(width: 9),
+                                Flexible(
+                                  child: Text(
+                                    storeLabel,
+                                    style: AppText.labelLg(
+                                      context,
+                                      color: palette.headerOn.withValues(
+                                        alpha: 0.92,
+                                      ),
+                                    ).copyWith(
+                                      fontSize: 17.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.15,
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        dateLabel,
+                        style: dateStyle,
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        timeLabel,
+                        style: clockStyle,
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (widget.bottomChild != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              widget.bottomChild!,
             ],
           ],
         ),

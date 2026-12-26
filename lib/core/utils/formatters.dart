@@ -4,7 +4,7 @@ import '../config/app_info.dart';
 
 final _rupiah = NumberFormat.currency(
   locale: 'id_ID',
-  symbol: 'Rp ',
+  symbol: 'Rp.',
   decimalDigits: 0,
 );
 
@@ -12,6 +12,12 @@ String formatRupiah(num value) => _rupiah.format(value);
 
 String formatLongDate(DateTime date) =>
     DateFormat('EEEE, d MMMM', 'id_ID').format(date);
+
+String formatHeaderDate(DateTime date) =>
+    DateFormat('d MMM yyyy', 'id_ID').format(date);
+
+String formatRealtimeClock(DateTime date) =>
+    DateFormat('HH:mm:ss').format(date);
 
 String formatShortDate(DateTime date) =>
     DateFormat('EEE, d MMM', 'id_ID').format(date);

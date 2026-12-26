@@ -2,23 +2,36 @@
 abstract final class AppInfo {
   static const appName = 'Dapur Beku';
   static const logoAssetPath = 'assets/logo/app_logo.png';
+  static const aiLogoAssetPath = 'assets/logo/frost_ai_mark.png';
   static const sheetTitle = 'Tentang Dapur Beku';
   static const semanticsLabel = 'Tentang Dapur Beku';
-  static const tagline = 'Asisten pintar penjual frozen food';
+  static const tagline = 'Asisten Pintar untuk Pelaku Usaha';
 
   static const descriptionParagraphs = <String>[
-    'Dapur Beku membantu penjual frozen food mengelola usaha dari satu '
-        'aplikasi: stok freezer terpantau real-time, pesanan WhatsApp direkap '
-        'otomatis, dan jadwal kirim serta restock tersusun rapi.',
-    'Bot WhatsApp AI melayani pembeli dengan gaya bahasamu, memeriksa bukti '
-        'transfer dengan AI Vision, lalu meminta persetujuanmu sebelum stok '
-        'dipotong. Kamu tetap pegang kendali.',
+    'Dapur Beku adalah aplikasi manajemen bisnis cerdas yang membantu pelaku '
+        'usaha mengelola operasional secara praktis, efisien, dan terorganisir '
+        'dalam satu platform. Mulai dari pemantauan stok secara real-time, '
+        'rekap pesanan otomatis, pengelolaan transaksi, hingga penjadwalan '
+        'pengiriman dan perencanaan persediaan.',
+    'Didukung teknologi AI, Dapur Beku menghadirkan asisten virtual untuk '
+        'melayani pelanggan melalui WhatsApp, menjawab pertanyaan, memberikan '
+        'informasi produk, serta membantu mengelola pesanan. Teknologi AI '
+        'Vision juga digunakan untuk memverifikasi bukti pembayaran agar '
+        'proses transaksi lebih praktis.',
+    'Pemilik usaha dapat memantau aktivitas bisnis, menerima notifikasi '
+        'penting, serta memperoleh bantuan dan rekomendasi dari asisten AI. '
+        'Setiap proses tetap berada dalam kendali pemilik usaha melalui sistem '
+        'persetujuan yang transparan.',
+    'Dengan mengintegrasikan otomatisasi dan kecerdasan buatan, Dapur Beku '
+        'membantu berbagai jenis usaha mengurangi pekerjaan manual, '
+        'meningkatkan efisiensi, dan mengelola operasional bisnis dengan lebih '
+        'mudah.',
   ];
 
   static const featuresTitle = 'Fitur Utama';
   static const features = <({String title, String subtitle})>[
     (
-      title: 'Stok Freezer',
+      title: 'Stok',
       subtitle:
           'Pantau stok siap jual dan stok dipesan, ubah jumlahnya dalam sekali ketuk.',
     ),

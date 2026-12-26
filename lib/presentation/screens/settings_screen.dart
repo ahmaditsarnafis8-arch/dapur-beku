@@ -42,8 +42,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _exportingReportKey;
   String? _personaError;
 
-  static const _aiModes = ['Otomatis', 'Draft Dulu', 'Pantau Saja'];
-
   @override
   void initState() {
     super.initState();
@@ -607,46 +605,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: AppSpacing.md),
                       const Divider(),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        'Mode Respon Bot ke Pembeli',
-                        style: AppText.labelLg(context),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      SegmentedButton<String>(
-                        showSelectedIcon: false,
-                        emptySelectionAllowed: true,
-                        style: const ButtonStyle(
-                          minimumSize: WidgetStatePropertyAll(Size(0, 44)),
-                          padding: WidgetStatePropertyAll(
-                            EdgeInsets.symmetric(horizontal: 8),
-                          ),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        segments: [
-                          for (final mode in _aiModes)
-                            ButtonSegment<String>(
-                              value: mode,
-                              label: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(mode, maxLines: 1),
-                              ),
-                            ),
-                        ],
-                        selected: _aiModes.contains(s.aiMode)
-                            ? {s.aiMode}
-                            : const <String>{},
-                        onSelectionChanged: (selection) async {
-                          if (selection.isEmpty) return;
-                          final mode = selection.first;
-                          if (mode == s.aiMode) return;
-                          final err = await widget.controller.updateSettings({
-                            'ai_mode': mode,
-                          });
-                          if (err != null) _snack(err);
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppSpacing.xs),
                       SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
                         title: Text(

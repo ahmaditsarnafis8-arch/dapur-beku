@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/app_info.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/formatters.dart';
+import '../../data/models/product.dart';
 import '../../state/app_controller.dart';
 import 'ai_badge_tier.dart';
+import 'centered_dialog.dart';
 
 export 'ai_badge_tier.dart';
 
@@ -36,16 +40,20 @@ class FrostBotMark extends StatelessWidget {
   }
 }
 
-/// Tombol AssistiveTouch Agent AI melayang + sheet "Arahan Agent AI" (dari Stitch).
+/// Tombol AssistiveTouch Agent AI melayang + dialog tengah "Arahan Agent AI".
 class AiAssistiveButton extends StatefulWidget {
   const AiAssistiveButton({
     super.key,
     required this.controller,
     required this.onNavigateTab,
+    this.onNavigateRestock,
+    this.onNavigateJadwalKirim,
   });
 
   final AppController controller;
   final ValueChanged<int> onNavigateTab;
+  final VoidCallback? onNavigateRestock;
+  final VoidCallback? onNavigateJadwalKirim;
 
   @override
   State<AiAssistiveButton> createState() => _AiAssistiveButtonState();
@@ -54,6 +62,7 @@ class AiAssistiveButton extends StatefulWidget {
 class _AiAssistiveButtonState extends State<AiAssistiveButton>
     with TickerProviderStateMixin {
   AnimationController? _pulseController;
+  bool _isPressed = false;
 
   @override
   void initState() {
@@ -120,138 +129,152 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
     final palette = context.palette;
     final alertCount = widget.controller.aiAlertCount;
 
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       button: true,
       label: 'Asisten AI',
       value: AiBadgeTier.semanticsValue(alertCount),
       excludeSemantics: true,
-      child: SizedBox(
-        width: 54,
-        height: 54,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            if (_pulseController != null)
-              AnimatedBuilder(
-                animation: _pulseController!,
-                builder: (context, child) {
-                  final t = Curves.easeOut.transform(_pulseController!.value);
-                  final scale = 1.0 + 0.35 * t;
-                  final opacity = (1.0 - t).clamp(0.0, 1.0);
-                  return IgnorePointer(
-                    child: Transform.scale(
-                      scale: scale,
-                      child: Opacity(opacity: opacity, child: child),
+      child: AnimatedScale(
+        scale: _isPressed ? 0.90 : 1.0,
+        duration: disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        child: SizedBox(
+          width: 54,
+          height: 54,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              if (_pulseController != null)
+                AnimatedBuilder(
+                  animation: _pulseController!,
+                  builder: (context, child) {
+                    final t = Curves.easeOut.transform(_pulseController!.value);
+                    final scale = 1.0 + 0.35 * t;
+                    final opacity = (1.0 - t).clamp(0.0, 1.0);
+                    return IgnorePointer(
+                      child: Transform.scale(
+                        scale: scale,
+                        child: Opacity(opacity: opacity, child: child),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: palette.orbHalo,
                     ),
-                  );
-                },
-                child: Container(
-                  width: 54,
-                  height: 54,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: palette.orbHalo,
                   ),
                 ),
-              ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [palette.orbGradientStart, palette.orbGradientEnd],
-                ),
-                border: Border.all(color: palette.orbRing, width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: palette.orbShadow,
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [palette.orbGradientStart, palette.orbGradientEnd],
                   ),
-                ],
-              ),
-              child: ClipOval(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            center: const Alignment(-0.45, -0.45),
-                            radius: 0.85,
-                            colors: [
-                              palette.headerOn.withValues(alpha: 0.18),
-                              palette.headerOn.withValues(alpha: 0.0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Material(
-                      color: Colors.transparent,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => _openAiSheet(context),
-                        child: const Center(child: FrostBotMark()),
-                      ),
+                  border: Border.all(color: palette.orbRing, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: palette.orbShadow,
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
+                child: ClipOval(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              center: const Alignment(-0.45, -0.45),
+                              radius: 0.85,
+                              colors: [
+                                palette.headerOn.withValues(alpha: 0.18),
+                                palette.headerOn.withValues(alpha: 0.0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Material(
+                        color: Colors.transparent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onHighlightChanged: (highlighted) {
+                            if (_isPressed != highlighted) {
+                              setState(() => _isPressed = highlighted);
+                            }
+                          },
+                          onTap: () => _openAiDialog(context),
+                          child: const Center(child: FrostBotMark()),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            Positioned(
-              top: -2,
-              right: -2,
-              child: IgnorePointer(child: _AiAlertBadge(count: alertCount)),
-            ),
-          ],
+              Positioned(
+                top: -2,
+                right: -2,
+                child: IgnorePointer(child: _AiAlertBadge(count: alertCount)),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  void _openAiSheet(BuildContext context) {
-    final palette = context.palette;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showModalBottomSheet<void>(
+  void _openAiDialog(BuildContext context) {
+    showCenteredScaleDialog<void>(
       context: context,
-      backgroundColor: isDark
-          ? palette.surfaceContainer
-          : palette.inverseSurface,
-      showDragHandle: true,
+      barrierDismissible: true,
       builder: (ctx) {
-        final sheetPalette = ctx.palette;
-        final sheetOn = isDark
-            ? sheetPalette.onSurface
-            : sheetPalette.onInverseSurface;
-        final cardBg = isDark
-            ? sheetPalette.surfaceHigh
-            : Colors.white.withValues(alpha: 0.08);
-        final btnFg = isDark ? sheetPalette.onPrimary : sheetPalette.primary;
-        final warningColor = isDark
-            ? sheetPalette.warning
-            : sheetPalette.warningContainer;
-        final errorColor = isDark
-            ? sheetPalette.error
-            : sheetPalette.errorContainer;
-        final successColor = isDark
-            ? sheetPalette.success
-            : sheetPalette.successContainer;
+        final palette = ctx.palette;
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final dialogBg = isDark
+            ? palette.surfaceContainer
+            : palette.surfaceLowest;
+        final titleColor = palette.onSurface;
+        final mutedColor = palette.onSurfaceVariant;
+        final screenHeight = MediaQuery.sizeOf(ctx).height;
 
-        final items = <_AiInsight>[];
+        final sections = <_AiSection>[];
+
         if (widget.controller.pendingApprovals.isNotEmpty) {
-          items.add(
-            _AiInsight(
+          final pending = widget.controller.pendingApprovals;
+          sections.add(
+            _AiSection(
+              key: 'approvals',
               icon: Icons.verified_outlined,
-              color: sheetPalette.accent,
-              title:
-                  'Bukti Transfer (${widget.controller.pendingApprovals.length})',
-              subtitle:
-                  'Ada pembayaran menunggu persetujuan penjual sebelum stok dipotong.',
+              color: palette.accent,
+              badgeBg: palette.secondaryContainer,
+              title: 'Transfer',
+              count: pending.length,
+              items: [
+                for (final approval in pending)
+                  () {
+                    final order = widget.controller.orderById(
+                      approval.orderId,
+                    );
+                    return _AiInsightItem(
+                      title: order?.orderCode ?? 'Order',
+                      subtitle:
+                          '${order?.customerName ?? 'Pembeli'} menunggu verifikasi pembayaran.',
+                    );
+                  }(),
+              ],
               actionLabel: 'Cek Order',
               onAction: () {
                 Navigator.pop(ctx);
@@ -260,15 +283,59 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
             ),
           );
         }
+
+        if (widget.controller.attentionProducts.isNotEmpty) {
+          final attention = widget.controller.attentionProducts;
+          sections.add(
+            _AiSection(
+              key: 'stock',
+              icon: Icons.inventory_2_outlined,
+              color: palette.warning,
+              badgeBg: palette.warningContainer,
+              title: 'Stok',
+              count: attention.length,
+              items: [
+                for (final p in attention)
+                  _AiInsightItem(
+                    title: p.status == StockStatus.habis
+                        ? 'Habis • ${p.nama}'
+                        : 'Menipis • ${p.nama}',
+                    subtitle: p.status == StockStatus.habis
+                        ? 'Sisa 0 ${p.satuan} (min. ${p.minStock} ${p.satuan})'
+                        : 'Sisa ${p.readyStock} ${p.satuan} (min. ${p.minStock} ${p.satuan})',
+                    isCritical: p.status == StockStatus.habis,
+                  ),
+              ],
+              actionLabel: 'Restock',
+              onAction: () {
+                Navigator.pop(ctx);
+                if (widget.onNavigateRestock != null) {
+                  widget.onNavigateRestock!();
+                } else {
+                  widget.onNavigateTab(4);
+                }
+              },
+            ),
+          );
+        }
+
         if (widget.controller.isOverOrder) {
-          items.add(
-            _AiInsight(
-              icon: Icons.bolt,
-              color: warningColor,
-              title:
-                  'Over Orderan (${widget.controller.toPackCount}/${widget.controller.settings.dailyOrderLimit})',
-              subtitle:
-                  'Antrean WA sedang padat. Pertimbangkan jeda jadwal kirim.',
+          sections.add(
+            _AiSection(
+              key: 'over_order',
+              icon: Icons.bolt_rounded,
+              color: palette.warning,
+              badgeBg: palette.warningContainer,
+              title: 'Over Order',
+              count: widget.controller.toPackCount,
+              items: [
+                _AiInsightItem(
+                  title:
+                      '${widget.controller.toPackCount}/${AppController.maxOverOrderLimit} order sedang dikemas',
+                  subtitle:
+                      'Antrean melebihi batas maksimal ${AppController.maxOverOrderLimit} order. Pertimbangkan jeda jadwal kirim.',
+                ),
+              ],
               actionLabel: 'Lihat Order',
               onAction: () {
                 Navigator.pop(ctx);
@@ -277,33 +344,59 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
             ),
           );
         }
-        if (widget.controller.attentionProducts.isNotEmpty) {
-          final sample = widget.controller.attentionProducts
-              .take(2)
-              .map((p) => '${p.nama} (${p.readyStock} ${p.satuan})')
-              .join(' • ');
-          items.add(
-            _AiInsight(
-              icon: Icons.inventory_2_outlined,
-              color: errorColor,
-              title: 'Stok Menipis & Habis',
-              subtitle: sample,
-              actionLabel: 'Restock',
+
+        final conflicts = widget.controller.conflictingScheduleGroups;
+        if (conflicts.isNotEmpty) {
+          sections.add(
+            _AiSection(
+              key: 'conflicts',
+              icon: Icons.event_busy_outlined,
+              color: palette.error,
+              badgeBg: palette.errorContainer,
+              title: 'Jadwal',
+              count: conflicts.length,
+              items: [
+                for (final group in conflicts)
+                  _AiInsightItem(
+                    title:
+                        '${relativeDayLabel(group.date)} • ${group.timeLabel} (${group.orders.length} order)',
+                    subtitle: group.orders
+                        .map((o) => '${o.customerName} (${o.orderCode})')
+                        .join(' • '),
+                    isCritical: true,
+                  ),
+              ],
+              actionLabel: 'Lihat Jadwal',
               onAction: () {
                 Navigator.pop(ctx);
-                widget.onNavigateTab(4);
+                if (widget.onNavigateJadwalKirim != null) {
+                  widget.onNavigateJadwalKirim!();
+                } else {
+                  widget.onNavigateTab(4);
+                }
               },
             ),
           );
         }
+
         if (widget.controller.overstockProducts.isNotEmpty) {
-          final top = widget.controller.overstockProducts.first;
-          items.add(
-            _AiInsight(
-              icon: Icons.trending_up,
-              color: successColor,
-              title: 'Stok Berlebih (${top.readyStock} ${top.satuan})',
-              subtitle: '${top.nama} cocok dibuat promo bundling di WA.',
+          final overstock = widget.controller.overstockProducts;
+          sections.add(
+            _AiSection(
+              key: 'overstock',
+              icon: Icons.trending_up_rounded,
+              color: palette.success,
+              badgeBg: palette.successContainer,
+              title: 'Overstock',
+              count: overstock.length,
+              items: [
+                for (final p in overstock)
+                  _AiInsightItem(
+                    title: p.nama,
+                    subtitle:
+                        '${p.readyStock} ${p.satuan} tersedia. Cocok untuk promo bundling WA.',
+                  ),
+              ],
               actionLabel: 'Buka Stok',
               onAction: () {
                 Navigator.pop(ctx);
@@ -313,79 +406,100 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
           );
         }
 
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pageMargin,
-              0,
-              AppSpacing.pageMargin,
-              AppSpacing.xl,
+        final totalCount = widget.controller.aiAlertCount;
+
+        return Dialog(
+          backgroundColor: dialogBg,
+          elevation: 8,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.pageMargin,
+            vertical: 32,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 420,
+              maxHeight: screenHeight * 0.72,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Arahan Agent AI',
-                  style: AppText.headlineMd(ctx, color: sheetOn),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  items.isEmpty
-                      ? 'Semua kondisi stok dan antrean terpantau aman.'
-                      : '${items.length} kondisi aktif perlu perhatian penjual',
-                  style: AppText.bodyMd(
-                    ctx,
-                    color: sheetOn.withValues(alpha: 0.75),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                for (final item in items) ...[
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(item.icon, color: item.color, size: 22),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.title,
-                                style: AppText.labelLg(ctx, color: sheetOn),
-                              ),
-                              Text(
-                                item.subtitle,
-                                style: AppText.bodyMd(
-                                  ctx,
-                                  color: sheetOn.withValues(alpha: 0.75),
-                                ),
-                              ),
-                            ],
-                          ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Image.asset(
+                          AppInfo.aiLogoAssetPath,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.medium,
+                          excludeFromSemantics: true,
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: sheetPalette.accent,
-                            foregroundColor: btnFg,
-                            minimumSize: const Size(0, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                          ),
-                          onPressed: item.onAction,
-                          child: Text(item.actionLabel),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Arahan Agent AI',
+                              style: AppText.titleMd(ctx, color: titleColor),
+                            ),
+                            if (sections.isNotEmpty)
+                              Text(
+                                '$totalCount hal perlu perhatian',
+                                style: AppText.bodyMd(ctx, color: mutedColor),
+                              ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      IconButton(
+                        tooltip: 'Tutup',
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: Icon(Icons.close_rounded, color: mutedColor),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.md),
+                  if (sections.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.xl,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? palette.surfaceHigh
+                            : palette.surfaceContainer.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(color: palette.outlineVariant),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.check_circle_outline_rounded,
+                            color: palette.success,
+                            size: 32,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            'Tidak ada yang perlu dilakukan untuk saat ini.',
+                            style: AppText.bodyMd(ctx, color: titleColor),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Flexible(child: _ExpandableSectionsList(sections: sections)),
                 ],
-              ],
+              ),
             ),
           ),
         );
@@ -745,20 +859,284 @@ class _AiAlertBadgeState extends State<_AiAlertBadge>
   }
 }
 
-class _AiInsight {
-  const _AiInsight({
+class _ExpandableSectionsList extends StatefulWidget {
+  const _ExpandableSectionsList({required this.sections});
+
+  final List<_AiSection> sections;
+
+  @override
+  State<_ExpandableSectionsList> createState() =>
+      _ExpandableSectionsListState();
+}
+
+class _ExpandableSectionsListState extends State<_ExpandableSectionsList> {
+  final ScrollController _scrollController = ScrollController();
+  String? _expandedKey;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _toggle(String key) {
+    setState(() {
+      _expandedKey = _expandedKey == key ? null : key;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scrollbar(
+      controller: _scrollController,
+      radius: const Radius.circular(999),
+      child: ListView.separated(
+        controller: _scrollController,
+        shrinkWrap: true,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.only(right: 2),
+        itemCount: widget.sections.length,
+        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+        itemBuilder: (context, index) {
+          final section = widget.sections[index];
+          return _AiSectionCard(
+            section: section,
+            expanded: _expandedKey == section.key,
+            onToggle: () => _toggle(section.key),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AiSectionCard extends StatelessWidget {
+  const _AiSectionCard({
+    required this.section,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  final _AiSection section;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final animDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
+    final cardBg = isDark
+        ? palette.surfaceHigh
+        : palette.surfaceContainer.withValues(alpha: 0.62);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(
+          color: expanded
+              ? section.color.withValues(alpha: 0.35)
+              : palette.outlineVariant,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onToggle,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: section.badgeBg,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          section.icon,
+                          color: section.color,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Text(
+                          section.title,
+                          style: AppText.labelLg(
+                            context,
+                            color: palette.onSurface,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 24),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: section.badgeBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '${section.count}',
+                          style: AppText.monoMd(
+                            context,
+                            color: section.color,
+                            size: 12,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      AnimatedRotation(
+                        turns: expanded ? 0.5 : 0.0,
+                        duration: animDuration,
+                        curve: Curves.easeOutCubic,
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: palette.onSurfaceVariant,
+                          size: 22,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            AnimatedSize(
+              duration: animDuration,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: expanded
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        0,
+                        AppSpacing.md,
+                        AppSpacing.md,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Divider(height: 1),
+                          const SizedBox(height: AppSpacing.sm),
+                          for (var i = 0; i < section.items.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? palette.surfaceContainer
+                                    : palette.surfaceLowest,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.sm,
+                                ),
+                                border: Border.all(
+                                  color: section.items[i].isCritical
+                                      ? palette.error.withValues(alpha: 0.3)
+                                      : palette.outlineVariant,
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    section.items[i].title,
+                                    style: AppText.labelMd(
+                                      context,
+                                      color: section.items[i].isCritical
+                                          ? palette.error
+                                          : palette.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    section.items[i].subtitle,
+                                    style: AppText.bodyMd(
+                                      context,
+                                      color: palette.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.sm),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: palette.primary,
+                              foregroundColor: palette.onPrimary,
+                              minimumSize: const Size(0, 38),
+                            ),
+                            onPressed: section.onAction,
+                            child: Text(section.actionLabel),
+                          ),
+                        ],
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AiSection {
+  const _AiSection({
+    required this.key,
     required this.icon,
     required this.color,
+    required this.badgeBg,
     required this.title,
-    required this.subtitle,
+    required this.count,
+    required this.items,
     required this.actionLabel,
     required this.onAction,
   });
 
+  final String key;
   final IconData icon;
   final Color color;
+  final Color badgeBg;
   final String title;
-  final String subtitle;
+  final int count;
+  final List<_AiInsightItem> items;
   final String actionLabel;
   final VoidCallback onAction;
+}
+
+class _AiInsightItem {
+  const _AiInsightItem({
+    required this.title,
+    required this.subtitle,
+    this.isCritical = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool isCritical;
 }

@@ -14,10 +14,14 @@ class DraggableAssistiveButton extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onNavigateTab,
+    this.onNavigateRestock,
+    this.onNavigateJadwalKirim,
   });
 
   final AppController controller;
   final ValueChanged<int> onNavigateTab;
+  final VoidCallback? onNavigateRestock;
+  final VoidCallback? onNavigateJadwalKirim;
 
   static const double buttonSize = 54;
   static const double edgeMargin = 16;
@@ -174,6 +178,8 @@ class _DraggableAssistiveButtonState extends State<DraggableAssistiveButton> {
                 child: AiAssistiveButton(
                   controller: widget.controller,
                   onNavigateTab: widget.onNavigateTab,
+                  onNavigateRestock: widget.onNavigateRestock,
+                  onNavigateJadwalKirim: widget.onNavigateJadwalKirim,
                 ),
               ),
             ),

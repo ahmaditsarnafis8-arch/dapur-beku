@@ -57,7 +57,7 @@ class SellerSettings {
     waStatus: 'disconnected',
     aiMode: 'Otomatis',
     aiPersona: '',
-    dailyOrderLimit: 10,
+    dailyOrderLimit: 15,
     stockAlertEnabled: true,
     overOrderAlertEnabled: true,
     bankName: 'BCA',

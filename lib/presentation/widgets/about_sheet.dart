@@ -24,21 +24,19 @@ class FrostLogoButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final radius = BorderRadius.circular(borderRadius);
     return Semantics(
       button: true,
       label: AppInfo.semanticsLabel,
       child: Material(
         color: palette.headerControlBg,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
+        shape: CircleBorder(
           side: borderColor != null
               ? BorderSide(color: borderColor!)
               : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: radius,
+          customBorder: const CircleBorder(),
           onTap: () => showAboutDapurBekuSheet(context),
           child: SizedBox(
             width: size,
@@ -310,7 +308,7 @@ class _AboutHeroCard extends StatelessWidget {
                 width: 76,
                 height: 76,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
+                  shape: BoxShape.circle,
                   border: Border.all(
                     color: palette.headerOn.withValues(alpha: 0.18),
                   ),
@@ -322,7 +320,7 @@ class _AboutHeroCard extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: palette.headerControlBg,
-                  borderRadius: BorderRadius.circular(18),
+                  shape: BoxShape.circle,
                   border: Border.all(
                     color: palette.headerOn.withValues(alpha: 0.12),
                   ),

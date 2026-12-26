@@ -12,8 +12,8 @@ void main() {
       }
     });
 
-    test('deskripsi terdiri atas dua paragraf tidak kosong', () {
-      expect(AppInfo.descriptionParagraphs, hasLength(2));
+    test('deskripsi terdiri atas empat paragraf tidak kosong', () {
+      expect(AppInfo.descriptionParagraphs, hasLength(4));
       for (final paragraph in AppInfo.descriptionParagraphs) {
         expect(paragraph.trim(), isNotEmpty);
       }

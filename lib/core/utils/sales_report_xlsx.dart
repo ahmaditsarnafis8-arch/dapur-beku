@@ -19,7 +19,7 @@ abstract final class SalesReportXlsxWriter {
   static final DateFormat _dateTimeFmt = DateFormat('dd/MM/yyyy HH:mm');
   static final NumFormat _intFormat = NumFormat.custom(formatCode: '#,##0');
   static final NumFormat _rupiahFormat = NumFormat.custom(
-    formatCode: '"Rp "#,##0',
+    formatCode: '"Rp."#,##0',
   );
 
   static final ExcelColor _navyHex = ExcelColor.fromHexString('FF0F3D6E');

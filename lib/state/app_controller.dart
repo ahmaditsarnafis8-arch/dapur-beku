@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -70,17 +71,86 @@ class AppController extends ChangeNotifier {
       .where((o) => o.isPaid)
       .fold<int>(0, (sum, o) => sum + o.totalAmount);
 
+  static const int maxOverOrderLimit = 15;
+
+  int get effectiveDailyOrderLimit => maxOverOrderLimit;
+
   int get toPackCount =>
       activeOrders.where((o) => o.normalizedStatus == 'Dikemas').length;
 
   bool get isOverOrder =>
-      settings.overOrderAlertEnabled && toPackCount >= settings.dailyOrderLimit;
+      settings.overOrderAlertEnabled && toPackCount > maxOverOrderLimit;
+
+  /// Semua pesanan aktif yang harus masuk ke Jadwal Kirim:
+  /// pesanan sudah terkonfirmasi atau pesanan wajib diantar yang belum selesai.
+  List<OrderRecord> get scheduledDeliveries {
+    final list = activeOrders
+        .where(
+          (o) =>
+              o.normalizedStatus != 'Selesai' &&
+              (o.isConfirmed || o.isDeliveryOrder),
+        )
+        .toList();
+    list.sort((a, b) {
+      final da = a.scheduledDateTime ?? a.scheduledDate;
+      final db = b.scheduledDateTime ?? b.scheduledDate;
+      return da.compareTo(db);
+    });
+    return list;
+  }
+
+  /// Kelompok jadwal antar yang bertabrakan (2+ order pada tanggal & jam sama).
+  List<
+    ({
+      String key,
+      DateTime date,
+      String timeLabel,
+      List<OrderRecord> orders,
+    })
+  >
+  get conflictingScheduleGroups {
+    final grouped = <String, List<OrderRecord>>{};
+    for (final o in scheduledDeliveries) {
+      final key = o.scheduleConflictKey;
+      if (key == null) continue;
+      grouped.putIfAbsent(key, () => []).add(o);
+    }
+    final result =
+        <
+          ({
+            String key,
+            DateTime date,
+            String timeLabel,
+            List<OrderRecord> orders,
+          })
+        >[];
+    for (final entry in grouped.entries) {
+      if (entry.value.length < 2) continue;
+      final sample = entry.value.first;
+      result.add((
+        key: entry.key,
+        date: sample.scheduledDate,
+        timeLabel: sample.formattedScheduledTime,
+        orders: entry.value,
+      ));
+    }
+    result.sort((a, b) => a.key.compareTo(b.key));
+    return result;
+  }
+
+  int get jadwalKirimCount => scheduledDeliveries.length;
+  int get jadwalRestockCount => syncedRestockAlerts.length;
+  int get jadwalTotalCount => jadwalKirimCount + jadwalRestockCount;
+
+  /// Jumlah order baru masuk yang statusnya belum berubah (`Dikemas`).
+  int get incomingOrderCount => toPackCount;
 
   int get aiInsightCount {
     var count = 0;
     if (isOverOrder) count++;
     if (attentionProducts.isNotEmpty) count++;
     if (pendingApprovals.isNotEmpty) count++;
+    if (conflictingScheduleGroups.isNotEmpty) count++;
     if (overstockProducts.isNotEmpty) count++;
     return count;
   }
@@ -90,6 +160,7 @@ class AppController extends ChangeNotifier {
       attentionProducts.length +
       pendingApprovals.length +
       overstockProducts.length +
+      conflictingScheduleGroups.length +
       (isOverOrder ? 1 : 0);
 
   OrderRecord? orderById(String orderId) {
@@ -232,7 +303,7 @@ class AppController extends ChangeNotifier {
     final filterErr = ContentFilter.validateCustomerFacingText(cleanName);
     if (filterErr != null) return filterErr;
     if (harga <= 0) {
-      return 'Harga harus lebih dari Rp 0.';
+      return 'Harga harus lebih dari Rp.0.';
     }
     if (availableStock < 0 || availableStock > 999999) {
       return 'Jumlah stok tidak valid.';
@@ -336,9 +407,54 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// Daftar restock tersinkronisasi antara tabel `restock_alerts` dan produk
+  /// yang stoknya menipis/habis di navigasi Stok & AssistiveTouch AI.
+  List<RestockAlert> get syncedRestockAlerts {
+    final activeDbAlerts = restockAlerts.where((a) => !a.isResolved).toList();
+    final coveredProductIds = {
+      for (final a in activeDbAlerts)
+        if (a.productId.isNotEmpty) a.productId,
+    };
+
+    final merged = <RestockAlert>[...activeDbAlerts];
+    for (final p in attentionProducts) {
+      if (coveredProductIds.contains(p.id)) continue;
+      final isOut = p.status == StockStatus.habis;
+      final targetStock = math.max(p.minStock * 2, p.minStock + 5);
+      final recommendedQty = math.max(1, targetStock - p.readyStock);
+      merged.add(
+        RestockAlert(
+          id: 'sync:${p.id}',
+          productId: p.id,
+          productName: p.nama,
+          currentAvailable: p.readyStock,
+          minStock: p.minStock,
+          recommendedRestockQty: recommendedQty,
+          aiReason: isOut
+              ? 'Stok ${p.nama} sudah habis (0 ${p.satuan}). Segera lakukan restock agar pesanan tidak tertunda.'
+              : 'Stok ${p.nama} menipis (${p.readyStock} ${p.satuan}, minimum ${p.minStock} ${p.satuan}). Disarankan segera restock.',
+          isResolved: false,
+          createdAt: p.updatedAt,
+        ),
+      );
+    }
+
+    merged.sort((a, b) => a.currentAvailable.compareTo(b.currentAvailable));
+    return merged;
+  }
+
   Future<String?> applyRestockAlert(String alertId) async {
     try {
-      await repo.applyRestockAlert(alertId);
+      if (alertId.startsWith('sync:')) {
+        final productId = alertId.substring(5);
+        final matched = syncedRestockAlerts.where((a) => a.id == alertId);
+        final qty = matched.isNotEmpty
+            ? matched.first.recommendedRestockQty
+            : 10;
+        await repo.adjustStock(productId, qty);
+      } else {
+        await repo.applyRestockAlert(alertId);
+      }
       await refresh();
       return null;
     } catch (e) {

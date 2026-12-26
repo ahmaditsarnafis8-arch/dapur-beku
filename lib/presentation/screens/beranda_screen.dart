@@ -186,6 +186,23 @@ class BerandaScreen extends StatelessWidget {
                                         ],
                                       ),
                                       const SizedBox(height: AppSpacing.xs),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        children: [
+                                          DeliveryTypePill(order: order),
+                                          if (order.isDeliveryOrder &&
+                                              order.scheduledDateTime != null)
+                                            DeliveryCountdownBadge(
+                                              targetTime:
+                                                  order.scheduledDateTime!,
+                                              timeLabel:
+                                                  order.formattedScheduledTime,
+                                              compact: true,
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: AppSpacing.xs),
                                       Text(
                                         order.itemsSummary,
                                         style: AppText.bodyMd(context),
@@ -323,24 +340,28 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     return SurfaceCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md + 2,
+        vertical: AppSpacing.md,
+      ),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Total Pendapatan', style: AppText.labelLg(context)),
+              Text('Total Pendapatan', style: AppText.labelMd(context)),
               Text(
                 formatRupiah(controller.totalRevenue),
                 style: AppText.monoMd(
                   context,
                   color: palette.primary,
-                  size: 16,
+                  size: 15,
                   weight: FontWeight.w700,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm + 2),
           Row(
             children: [
               Expanded(
@@ -349,7 +370,7 @@ class _SummaryCard extends StatelessWidget {
                   value: '${controller.activeOrders.length}',
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: AppSpacing.sm + 2),
               Expanded(
                 child: _MetricTile(
                   label: 'Perlu Dikemas',
@@ -373,7 +394,10 @@ class _MetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm + 2,
+      ),
       decoration: BoxDecoration(
         color: context.palette.surfaceLow,
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -381,9 +405,15 @@ class _MetricTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppText.labelMd(context)),
-          const SizedBox(height: 2),
-          Text(value, style: AppText.displayMobile(context)),
+          Text(label, style: AppText.labelSm(context)),
+          const SizedBox(height: 1),
+          Text(
+            value,
+            style: AppText.displayMobile(context).copyWith(
+              fontSize: 22,
+              height: 26 / 22,
+            ),
+          ),
         ],
       ),
     );
@@ -605,7 +635,7 @@ class _HitlCard extends StatelessWidget {
           controller: reasonCtrl,
           decoration: const InputDecoration(
             labelText: 'Alasan penolakan',
-            hintText: 'Contoh: Nominal kurang Rp 5.000',
+            hintText: 'Contoh: Nominal kurang Rp.5.000',
           ),
         ),
         actions: [

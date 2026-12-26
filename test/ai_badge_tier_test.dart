@@ -88,7 +88,7 @@ class _FakeAiController extends AppController {
     ];
     orders = [
       if (overOrder)
-        for (var i = 0; i < settings.dailyOrderLimit; i++)
+        for (var i = 0; i <= AppController.maxOverOrderLimit; i++)
           OrderRecord(
             id: 'ord_$i',
             orderCode: 'ORD-$i',
@@ -99,7 +99,7 @@ class _FakeAiController extends AppController {
             deliveryMethod: 'Kurir',
             deliveryNotes: '',
             scheduledDate: now,
-            scheduledTime: '10:00',
+            scheduledTime: '${(8 + i % 12).toString().padLeft(2, '0')}:${(i * 3 % 60).toString().padLeft(2, '0')}',
             paymentStatus: 'Lunas',
             fulfillmentStatus: 'Diproses',
             createdAt: now,

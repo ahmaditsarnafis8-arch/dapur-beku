@@ -191,10 +191,14 @@ class FloatingGlassNav extends StatefulWidget {
     super.key,
     required this.currentIndex,
     required this.onSelect,
+    this.orderBadgeCount = 0,
+    this.jadwalBadgeCount = 0,
   });
 
   final int currentIndex;
   final ValueChanged<int> onSelect;
+  final int orderBadgeCount;
+  final int jadwalBadgeCount;
 
   static const double barHeight = 66;
   static const double horizontalMargin = 14;
@@ -490,6 +494,11 @@ class _FloatingGlassNavState extends State<FloatingGlassNav>
                                     isSelected: item.tab == widget.currentIndex,
                                     color: color,
                                     reduceMotion: reduceMotion,
+                                    badgeCount: item.tab == AppTabs.jadwal
+                                        ? widget.jadwalBadgeCount
+                                        : (item.tab == AppTabs.order
+                                              ? widget.orderBadgeCount
+                                              : 0),
                                     onTap: () => _handleSelect(item.tab),
                                   ),
                                 );
@@ -542,6 +551,7 @@ class _NavBarItem extends StatefulWidget {
     required this.color,
     required this.reduceMotion,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   final String label;
@@ -551,6 +561,7 @@ class _NavBarItem extends StatefulWidget {
   final bool isSelected;
   final Color color;
   final bool reduceMotion;
+  final int badgeCount;
   final VoidCallback onTap;
 
   @override
@@ -611,14 +622,20 @@ class _NavBarItemState extends State<_NavBarItem>
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final labelStyle = AppText.labelSm(context, color: widget.color).copyWith(
       fontWeight: widget.isActivated ? FontWeight.w700 : FontWeight.w500,
     );
+    final badgeText = widget.badgeCount > 99 ? '99+' : '${widget.badgeCount}';
+    final showBadge = widget.badgeCount > 0;
+    final badgeDuration = widget.reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
 
     return Semantics(
       button: true,
       selected: widget.isSelected,
-      label: widget.label,
+      label: showBadge ? '${widget.label}, $badgeText aktif' : widget.label,
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
         onTap: widget.onTap,
@@ -637,13 +654,61 @@ class _NavBarItemState extends State<_NavBarItem>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  ScaleTransition(
-                    scale: _pulseScale,
-                    child: Icon(
-                      widget.isActivated ? widget.activeIcon : widget.icon,
-                      size: 21,
-                      color: widget.color,
-                    ),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      ScaleTransition(
+                        scale: _pulseScale,
+                        child: Icon(
+                          widget.isActivated ? widget.activeIcon : widget.icon,
+                          size: 21,
+                          color: widget.color,
+                        ),
+                      ),
+                      Positioned(
+                        top: -5,
+                        right: -10,
+                        child: IgnorePointer(
+                          child: AnimatedScale(
+                            scale: showBadge ? 1.0 : 0.0,
+                            duration: badgeDuration,
+                            curve: Curves.easeOutBack,
+                            child: AnimatedOpacity(
+                              opacity: showBadge ? 1.0 : 0.0,
+                              duration: badgeDuration,
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minWidth: 16,
+                                  minHeight: 16,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: palette.aiBadgeRedBg,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: palette.surfaceLowest,
+                                    width: 1.2,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  badgeText,
+                                  style: AppText.monoMd(
+                                    context,
+                                    color: palette.aiBadgeRedFg,
+                                    size: 9.5,
+                                    weight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 2),
                   FittedBox(

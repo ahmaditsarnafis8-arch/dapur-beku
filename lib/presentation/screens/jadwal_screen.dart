@@ -15,10 +15,14 @@ class JadwalScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.onNotificationTap,
+    this.openRestockSignal,
+    this.openKirimSignal,
   });
 
   final AppController controller;
   final VoidCallback? onNotificationTap;
+  final ValueNotifier<int>? openRestockSignal;
+  final ValueNotifier<int>? openKirimSignal;
 
   @override
   State<JadwalScreen> createState() => _JadwalScreenState();
@@ -28,14 +32,56 @@ class _JadwalScreenState extends State<JadwalScreen> {
   bool _showKirim = true;
 
   @override
+  void initState() {
+    super.initState();
+    widget.openRestockSignal?.addListener(_onOpenRestockSignal);
+    widget.openKirimSignal?.addListener(_onOpenKirimSignal);
+  }
+
+  @override
+  void didUpdateWidget(covariant JadwalScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.openRestockSignal != widget.openRestockSignal) {
+      oldWidget.openRestockSignal?.removeListener(_onOpenRestockSignal);
+      widget.openRestockSignal?.addListener(_onOpenRestockSignal);
+    }
+    if (oldWidget.openKirimSignal != widget.openKirimSignal) {
+      oldWidget.openKirimSignal?.removeListener(_onOpenKirimSignal);
+      widget.openKirimSignal?.addListener(_onOpenKirimSignal);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.openRestockSignal?.removeListener(_onOpenRestockSignal);
+    widget.openKirimSignal?.removeListener(_onOpenKirimSignal);
+    super.dispose();
+  }
+
+  void _onOpenRestockSignal() {
+    if (!mounted) return;
+    setState(() => _showKirim = false);
+  }
+
+  void _onOpenKirimSignal() {
+    if (!mounted) return;
+    setState(() => _showKirim = true);
+  }
+
+  void _selectMode(bool showKirim) {
+    if (_showKirim == showKirim) return;
+    setState(() => _showKirim = showKirim);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final scheduledOrders =
-        widget.controller.activeOrders
-            .where((o) => o.isConfirmed && o.normalizedStatus != 'Selesai')
-            .toList()
-          ..sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
-    final restocks = widget.controller.restockAlerts;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final switchDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 280);
+    final scheduledOrders = widget.controller.scheduledDeliveries;
+    final restocks = widget.controller.syncedRestockAlerts;
 
     return RefreshIndicator(
       onRefresh: widget.controller.refresh,
@@ -75,30 +121,67 @@ class _JadwalScreenState extends State<JadwalScreen> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // Segmented Switch
+                // Segmented Switch dengan indikator geser halus
                 StaggerItem(
                   index: 2,
                   child: Container(
+                    height: 48,
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: palette.surfaceContainer,
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
-                    child: Row(
+                    child: Stack(
                       children: [
-                        Expanded(
-                          child: _SegmentButton(
-                            label: 'Jadwal Kirim',
-                            selected: _showKirim,
-                            onTap: () => setState(() => _showKirim = true),
+                        AnimatedAlign(
+                          duration: switchDuration,
+                          curve: Curves.easeOutCubic,
+                          alignment: _showKirim
+                              ? Alignment.centerLeft
+                              : Alignment.centerRight,
+                          child: FractionallySizedBox(
+                            widthFactor: 0.5,
+                            heightFactor: 1.0,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: palette.surfaceLowest,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.sm,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: palette.onSurface.withValues(
+                                      alpha: 0.06,
+                                    ),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                        Expanded(
-                          child: _SegmentButton(
-                            label: 'Jadwal Restock',
-                            selected: !_showKirim,
-                            onTap: () => setState(() => _showKirim = false),
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _SegmentButton(
+                                label: 'Jadwal Kirim',
+                                count: scheduledOrders.length,
+                                selected: _showKirim,
+                                duration: switchDuration,
+                                onTap: () => _selectMode(true),
+                              ),
+                            ),
+                            Expanded(
+                              child: _SegmentButton(
+                                label: 'Jadwal Restock',
+                                count: restocks.length,
+                                selected: !_showKirim,
+                                duration: switchDuration,
+                                onTap: () => _selectMode(false),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -106,134 +189,212 @@ class _JadwalScreenState extends State<JadwalScreen> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                if (_showKirim) ...[
-                  if (scheduledOrders.isEmpty)
-                    const StaggerItem(
-                      index: 3,
-                      child: EmptyStateCard(
-                        icon: Icons.calendar_today_outlined,
-                        title: 'Tidak ada jadwal kirim aktif',
-                        subtitle:
-                            'Semua pesanan terjadwal sudah selesai dikirim.',
-                      ),
-                    )
-                  else
-                    for (var i = 0; i < scheduledOrders.length; i++) ...[
-                      Builder(
-                        builder: (context) {
-                          final card = _DeliveryCard(
-                            order: scheduledOrders[i],
-                            controller: widget.controller,
-                          );
-                          return i < 3
-                              ? StaggerItem(index: 3 + i, child: card)
-                              : card;
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                ] else ...[
-                  if (restocks.isEmpty)
-                    const StaggerItem(
-                      index: 3,
-                      child: EmptyStateCard(
-                        icon: Icons.inventory_2_outlined,
-                        title: 'Belum ada saran restock',
-                        subtitle:
-                            'AI akan otomatis mencatat produk saat stok menyentuh batas minimum.',
-                      ),
-                    )
-                  else
-                    for (var i = 0; i < restocks.length; i++) ...[
-                      Builder(
-                        builder: (context) {
-                          final alert = restocks[i];
-                          final card = SurfaceCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: palette.secondaryContainer,
-                                        borderRadius: BorderRadius.circular(
-                                          AppRadius.md,
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        Icons.inventory_outlined,
-                                        color: palette.onSecondaryContainer,
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.md),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            alert.productName,
-                                            style: AppText.titleMd(context),
-                                          ),
-                                          Text(
-                                            'Sisa ${alert.currentAvailable} • Rekomendasi +${alert.recommendedRestockQty}',
-                                            style: AppText.monoMd(
-                                              context,
-                                              color: palette.primary,
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragEnd: (details) {
+                    final velocity = details.primaryVelocity ?? 0;
+                    if (velocity < -250 && _showKirim) {
+                      _selectMode(false);
+                    } else if (velocity > 250 && !_showKirim) {
+                      _selectMode(true);
+                    }
+                  },
+                  child: AnimatedSwitcher(
+                    duration: switchDuration,
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [
+                        ...previousChildren,
+                        if (currentChild != null) currentChild,
+                      ],
+                    ),
+                    transitionBuilder: (child, animation) {
+                      final isKirimChild =
+                          child.key == const ValueKey('jadwal_kirim');
+                      final beginOffset = isKirimChild
+                          ? const Offset(-0.12, 0)
+                          : const Offset(0.12, 0);
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: beginOffset,
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: _showKirim
+                        ? Column(
+                            key: const ValueKey('jadwal_kirim'),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (scheduledOrders.isEmpty)
+                                const EmptyStateCard(
+                                  icon: Icons.calendar_today_outlined,
+                                  title: 'Tidak ada jadwal kirim aktif',
+                                  subtitle:
+                                      'Semua pesanan terjadwal sudah selesai dikirim.',
+                                )
+                              else
+                                for (
+                                  var i = 0;
+                                  i < scheduledOrders.length;
+                                  i++
+                                ) ...[
+                                  _DeliveryCard(
+                                    order: scheduledOrders[i],
+                                    controller: widget.controller,
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
+                                ],
+                            ],
+                          )
+                        : Column(
+                            key: const ValueKey('jadwal_restock'),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (restocks.isEmpty)
+                                const EmptyStateCard(
+                                  icon: Icons.inventory_2_outlined,
+                                  title: 'Belum ada saran restock',
+                                  subtitle:
+                                      'AI akan otomatis mencatat produk saat stok menyentuh batas minimum.',
+                                )
+                              else
+                                for (var i = 0; i < restocks.length; i++) ...[
+                                  Builder(
+                                    builder: (context) {
+                                      final alert = restocks[i];
+                                      final isOut = alert.currentAvailable <= 0;
+                                      return SurfaceCard(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  width: 40,
+                                                  height: 40,
+                                                  decoration: BoxDecoration(
+                                                    color: isOut
+                                                        ? palette.errorContainer
+                                                        : palette
+                                                              .warningContainer,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          AppRadius.md,
+                                                        ),
+                                                  ),
+                                                  child: Icon(
+                                                    isOut
+                                                        ? Icons
+                                                              .remove_shopping_cart_outlined
+                                                        : Icons
+                                                              .inventory_outlined,
+                                                    color: isOut
+                                                        ? palette
+                                                              .onErrorContainer
+                                                        : palette
+                                                              .onWarningContainer,
+                                                  ),
+                                                ),
+                                                const SizedBox(
+                                                  width: AppSpacing.md,
+                                                ),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        alert.productName,
+                                                        style: AppText.titleMd(
+                                                          context,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        'Sisa ${alert.currentAvailable} • Rekomendasi +${alert.recommendedRestockQty}',
+                                                        style: AppText.monoMd(
+                                                          context,
+                                                          color: isOut
+                                                              ? palette.error
+                                                              : palette.primary,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                StatusPill(
+                                                  label: isOut
+                                                      ? 'Habis'
+                                                      : 'Menipis',
+                                                  icon: isOut
+                                                      ? Icons.error_outline
+                                                      : Icons
+                                                            .warning_amber_rounded,
+                                                  tone: isOut
+                                                      ? BadgeTone.error
+                                                      : BadgeTone.warning,
+                                                ),
+                                              ],
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: AppSpacing.sm),
-                                Text(
-                                  alert.aiReason,
-                                  style: AppText.bodyMd(context),
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: FilledButton.icon(
-                                    onPressed: () async {
-                                      final err = await widget.controller
-                                          .applyRestockAlert(alert.id);
-                                      if (!context.mounted) return;
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            err ??
-                                                'Stok ${alert.productName} ditambah +${alert.recommendedRestockQty}.',
-                                          ),
+                                            const SizedBox(
+                                              height: AppSpacing.sm,
+                                            ),
+                                            Text(
+                                              alert.aiReason,
+                                              style: AppText.bodyMd(context),
+                                            ),
+                                            const SizedBox(
+                                              height: AppSpacing.md,
+                                            ),
+                                            SizedBox(
+                                              width: double.infinity,
+                                              child: FilledButton.icon(
+                                                onPressed: () async {
+                                                  final err = await widget
+                                                      .controller
+                                                      .applyRestockAlert(
+                                                        alert.id,
+                                                      );
+                                                  if (!context.mounted) return;
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        err ??
+                                                            'Stok ${alert.productName} ditambah +${alert.recommendedRestockQty}.',
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                                icon: const Icon(
+                                                  Icons.add_circle_outline,
+                                                  size: 18,
+                                                ),
+                                                label: Text(
+                                                  'Tambah Stok (+${alert.recommendedRestockQty})',
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       );
                                     },
-                                    icon: const Icon(
-                                      Icons.add_circle_outline,
-                                      size: 18,
-                                    ),
-                                    label: Text(
-                                      'Tambah Stok (+${alert.recommendedRestockQty})',
-                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          );
-                          return i < 3
-                              ? StaggerItem(index: 3 + i, child: card)
-                              : card;
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                ],
+                                  const SizedBox(height: AppSpacing.md),
+                                ],
+                            ],
+                          ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -243,36 +404,128 @@ class _JadwalScreenState extends State<JadwalScreen> {
   }
 }
 
-class _SegmentButton extends StatelessWidget {
+class _SegmentButton extends StatefulWidget {
   const _SegmentButton({
     required this.label,
+    required this.count,
     required this.selected,
+    required this.duration,
     required this.onTap,
   });
 
   final String label;
+  final int count;
   final bool selected;
+  final Duration duration;
   final VoidCallback onTap;
+
+  @override
+  State<_SegmentButton> createState() => _SegmentButtonState();
+}
+
+class _SegmentButtonState extends State<_SegmentButton> {
+  bool _highlighted = false;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    return InkWell(
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final showCount = widget.count > 0;
+    final countText = widget.count > 99 ? '99+' : '${widget.count}';
+    final hlDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 140);
+
+    return Material(
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadius.sm),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(
-          color: selected ? palette.surfaceLowest : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: AppText.labelLg(
-            context,
-            color: selected ? palette.primary : palette.onSurfaceVariant,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        splashColor: palette.primary.withValues(alpha: 0.14),
+        highlightColor: palette.primary.withValues(alpha: 0.08),
+        onHighlightChanged: (v) {
+          if (_highlighted != v) setState(() => _highlighted = v);
+        },
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _highlighted && !disableAnimations ? 0.96 : 1.0,
+          duration: hlDuration,
+          curve: Curves.easeOutCubic,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: AnimatedDefaultTextStyle(
+                    duration: widget.duration,
+                    curve: Curves.easeOutCubic,
+                    style: AppText.labelLg(
+                      context,
+                      color: widget.selected || _highlighted
+                          ? palette.primary
+                          : palette.onSurfaceVariant,
+                    ),
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                if (showCount) ...[
+                  const SizedBox(width: 6),
+                  AnimatedScale(
+                    scale: _highlighted && !disableAnimations ? 1.12 : 1.0,
+                    duration: hlDuration,
+                    curve: Curves.easeOutBack,
+                    child: AnimatedContainer(
+                      duration: widget.duration,
+                      curve: Curves.easeOutCubic,
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: widget.selected
+                            ? palette.primary
+                            : (_highlighted
+                                  ? palette.primary.withValues(alpha: 0.22)
+                                  : palette.outlineVariant.withValues(
+                                      alpha: 0.85,
+                                    )),
+                        boxShadow: widget.selected
+                            ? [
+                                BoxShadow(
+                                  color: palette.primary.withValues(
+                                    alpha: _highlighted ? 0.35 : 0.18,
+                                  ),
+                                  blurRadius: _highlighted ? 8 : 4,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      alignment: Alignment.center,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: Text(
+                            countText,
+                            style: AppText.monoMd(
+                              context,
+                              color: widget.selected
+                                  ? palette.onPrimary
+                                  : palette.onSurfaceVariant,
+                              size: 10.5,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -291,43 +544,37 @@ class _DeliveryCard extends StatelessWidget {
     final palette = context.palette;
     final isReady = order.normalizedStatus == 'Siap Kirim';
     final dayLabel = relativeDayLabel(order.scheduledDate);
+    final timeLabel = order.formattedScheduledTime;
+    final targetDateTime = order.scheduledDateTime;
 
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          '$dayLabel • ${order.scheduledTime}',
-                          style: AppText.monoMd(
-                            context,
-                            color: palette.primary,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      timeLabel.isEmpty ? dayLabel : '$dayLabel • $timeLabel',
+                      style: AppText.monoMd(
+                        context,
+                        color: palette.primary,
+                        weight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${order.customerName} (WA)',
                       style: AppText.titleMd(context),
                     ),
-                    Text(
-                      order.deliveryNotes.isEmpty
-                          ? order.deliveryMethod
-                          : '${order.deliveryMethod} • ${order.deliveryNotes}',
-                      style: AppText.bodyMd(context),
-                    ),
                   ],
                 ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -337,11 +584,70 @@ class _DeliveryCard extends StatelessWidget {
                     tone: isReady ? BadgeTone.success : BadgeTone.warning,
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  PaymentMethodPill(method: order.paymentMethod),
+                  PaymentMethodPill(
+                    method: order.paymentMethod,
+                    isCod: order.isCashOnDelivery,
+                  ),
                 ],
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              DeliveryTypePill(order: order),
+              if (order.isDeliveryOrder && targetDateTime != null)
+                DeliveryCountdownBadge(
+                  targetTime: targetDateTime,
+                  timeLabel: timeLabel,
+                )
+              else if (order.isDeliveryOrder && timeLabel.isNotEmpty)
+                StatusPill(
+                  label: 'Target $timeLabel',
+                  icon: Icons.schedule_rounded,
+                  tone: BadgeTone.info,
+                ),
+            ],
+          ),
+          if (order.deliveryNotes.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: palette.surfaceContainer.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(
+                  color: palette.outlineVariant.withValues(alpha: 0.8),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(
+                      Icons.location_on_outlined,
+                      size: 16,
+                      color: palette.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      order.deliveryNotes.trim(),
+                      style: AppText.bodyMd(
+                        context,
+                        color: palette.onSurface,
+                      ).copyWith(fontWeight: FontWeight.w500, height: 1.3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.sm),
           Text(
             order.itemsSummary,

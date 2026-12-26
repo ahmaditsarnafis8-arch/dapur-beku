@@ -75,7 +75,7 @@ abstract final class ProductEditValidator {
     if (trimmedHarga.isEmpty) {
       hargaError = 'Harga wajib diisi.';
     } else if (parsedHarga == null || parsedHarga <= 0) {
-      hargaError = 'Harga harus lebih dari Rp 0.';
+      hargaError = 'Harga harus lebih dari Rp.0.';
     } else if (parsedHarga > maxPrice) {
       hargaError = 'Harga maksimal ${formatRupiah(maxPrice)}.';
     } else {

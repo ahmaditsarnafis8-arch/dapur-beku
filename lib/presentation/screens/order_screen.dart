@@ -286,14 +286,14 @@ class _OrderCard extends StatelessWidget {
                       style: AppText.titleMd(context),
                     ),
                     Text(
-                      '${order.orderCode} • ${order.paymentMethod} • ${order.paymentStatus}',
+                      '${order.orderCode} • ${order.paymentStatus}',
                       style: AppText.labelSm(
                         context,
                         color: order.isPaid
                             ? palette.success
                             : (order.isCashOnDelivery
-                                  ? palette.secondary
-                                  : palette.warning),
+                                  ? palette.warning
+                                  : palette.secondary),
                       ),
                     ),
                   ],
@@ -305,9 +305,35 @@ class _OrderCard extends StatelessWidget {
                 children: [
                   StatusPill(label: status, icon: icon, tone: tone),
                   const SizedBox(height: AppSpacing.xs),
-                  PaymentMethodPill(method: order.paymentMethod),
+                  PaymentMethodPill(
+                    method: order.paymentMethod,
+                    isCod: order.isCashOnDelivery,
+                  ),
                 ],
               ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              DeliveryTypePill(order: order),
+              if (order.isDeliveryOrder &&
+                  status != 'Selesai' &&
+                  order.scheduledDateTime != null)
+                DeliveryCountdownBadge(
+                  targetTime: order.scheduledDateTime!,
+                  timeLabel: order.formattedScheduledTime,
+                )
+              else if (order.isDeliveryOrder &&
+                  order.formattedScheduledTime.isNotEmpty)
+                StatusPill(
+                  label: 'Target ${order.formattedScheduledTime}',
+                  icon: Icons.schedule_rounded,
+                  tone: BadgeTone.info,
+                ),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),

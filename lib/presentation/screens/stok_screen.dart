@@ -197,111 +197,12 @@ class _StokScreenState extends State<StokScreen> {
   }
 
   Future<void> _openAddProductSheet(BuildContext context) async {
-    final formKey = GlobalKey<FormState>();
-    final nameCtrl = TextEditingController();
-    final priceCtrl = TextEditingController();
-    final stockCtrl = TextEditingController(text: '10');
-    final minCtrl = TextEditingController(text: '3');
-    final unitCtrl = TextEditingController(text: 'pack');
-
-    await showModalBottomSheet<void>(
+    final messenger = ScaffoldMessenger.of(context);
+    await showCenteredScaleDialog<void>(
       context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.pageMargin,
-          0,
-          AppSpacing.pageMargin,
-          MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.xl,
-        ),
-        child: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Tambah Menu & Stok', style: AppText.headlineMd(ctx)),
-              const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Nama Produk',
-                  hintText: 'Contoh: Cireng Rujak (Isi 15)',
-                ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: priceCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Harga (Rp)',
-                        hintText: '20000',
-                      ),
-                      validator: (v) => (int.tryParse(v ?? '') ?? 0) <= 0
-                          ? 'Tidak valid'
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: TextFormField(
-                      controller: unitCtrl,
-                      decoration: const InputDecoration(labelText: 'Satuan'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: stockCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Stok Awal'),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: TextFormField(
-                      controller: minCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Batas Minimum',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                onPressed: () async {
-                  if (!formKey.currentState!.validate()) return;
-                  final err = await widget.controller.addProduct(
-                    nama: nameCtrl.text,
-                    harga: int.parse(priceCtrl.text),
-                    availableStock: int.tryParse(stockCtrl.text) ?? 0,
-                    minStock: int.tryParse(minCtrl.text) ?? 3,
-                    satuan: unitCtrl.text,
-                  );
-                  if (!ctx.mounted) return;
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(err ?? 'Menu baru berhasil ditambahkan.'),
-                    ),
-                  );
-                },
-                child: const Text('Simpan Menu'),
-              ),
-            ],
-          ),
-        ),
+      builder: (ctx) => _AddProductDialog(
+        controller: widget.controller,
+        messenger: messenger,
       ),
     );
   }
@@ -373,6 +274,278 @@ class _StokScreenState extends State<StokScreen> {
 }
 
 enum _ProductDialogStep { actions, edit, confirmExtremePrice }
+
+class _AddProductDialog extends StatefulWidget {
+  const _AddProductDialog({
+    required this.controller,
+    required this.messenger,
+  });
+
+  final AppController controller;
+  final ScaffoldMessengerState messenger;
+
+  @override
+  State<_AddProductDialog> createState() => _AddProductDialogState();
+}
+
+class _AddProductDialogState extends State<_AddProductDialog> {
+  static const List<String> _unitOptions = [
+    'pack',
+    'pcs',
+    'box',
+    'kg',
+    'bungkus',
+    'porsi',
+    'botol',
+    'cup',
+  ];
+
+  final _formKey = GlobalKey<FormState>();
+  final _nameCtrl = TextEditingController();
+  final _priceCtrl = TextEditingController();
+  final _stockCtrl = TextEditingController(text: '10');
+  final _minCtrl = TextEditingController(text: '3');
+  final _unitCtrl = TextEditingController(text: 'pack');
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _priceCtrl.dispose();
+    _stockCtrl.dispose();
+    _minCtrl.dispose();
+    _unitCtrl.dispose();
+    super.dispose();
+  }
+
+  void _selectUnit(String unit) {
+    setState(() => _unitCtrl.text = unit);
+  }
+
+  Future<void> _submit() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    final err = await widget.controller.addProduct(
+      nama: _nameCtrl.text,
+      harga: int.parse(_priceCtrl.text),
+      availableStock: int.tryParse(_stockCtrl.text) ?? 0,
+      minStock: int.tryParse(_minCtrl.text) ?? 3,
+      satuan: _unitCtrl.text,
+    );
+    if (!mounted) return;
+    Navigator.pop(context);
+    widget.messenger.showSnackBar(
+      SnackBar(content: Text(err ?? 'Menu baru berhasil ditambahkan.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final selectedUnit = _unitCtrl.text;
+
+    return PopScope(
+      canPop: !_saving,
+      child: Dialog(
+        backgroundColor: palette.surfaceLowest,
+        surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xl,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: palette.outlineVariant),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Tambah Menu & Stok',
+                          style: AppText.headlineMd(context),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Tutup',
+                        onPressed: _saving
+                            ? null
+                            : () => Navigator.pop(context),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: palette.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: _nameCtrl,
+                    enabled: !_saving,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama Produk',
+                      hintText: 'Contoh: Cireng Rujak (Isi 15)',
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _priceCtrl,
+                          enabled: !_saving,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Harga (Rp)',
+                            hintText: '20000',
+                          ),
+                          validator: (v) => (int.tryParse(v ?? '') ?? 0) <= 0
+                              ? 'Tidak valid'
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _unitCtrl,
+                          readOnly: true,
+                          enabled: !_saving,
+                          decoration: InputDecoration(
+                            labelText: 'Satuan',
+                            suffixIcon: Icon(
+                              Icons.check_circle_outline_rounded,
+                              size: 18,
+                              color: palette.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Pilih satuan:',
+                    style: AppText.labelSm(
+                      context,
+                      color: palette.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final unit in _unitOptions)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: _saving ? null : () => _selectUnit(unit),
+                          child: AnimatedContainer(
+                            duration: disableAnimations
+                                ? Duration.zero
+                                : const Duration(milliseconds: 160),
+                            curve: Curves.easeOutCubic,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: selectedUnit == unit
+                                  ? palette.primary
+                                  : palette.surfaceContainer,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: selectedUnit == unit
+                                    ? palette.primary
+                                    : palette.outlineVariant,
+                              ),
+                            ),
+                            child: Text(
+                              unit,
+                              style: AppText.labelMd(
+                                context,
+                                color: selectedUnit == unit
+                                    ? palette.onPrimary
+                                    : palette.onSurface,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _stockCtrl,
+                          enabled: !_saving,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Stok Awal',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _minCtrl,
+                          enabled: !_saving,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          textInputAction: TextInputAction.done,
+                          decoration: const InputDecoration(
+                            labelText: 'Batas Minimum',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  FilledButton(
+                    onPressed: _saving ? null : _submit,
+                    child: _saving
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.onPrimary,
+                            ),
+                          )
+                        : const Text('Simpan Menu'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _ProductActionDialog extends StatefulWidget {
   const _ProductActionDialog({

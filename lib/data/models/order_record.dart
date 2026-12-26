@@ -90,6 +90,57 @@ class OrderRecord {
   bool get isConfirmed => isPaid || isCashOnDelivery;
   bool get isCancelled => paymentStatus.toLowerCase() == 'dibatalkan';
 
+  /// Benar jika pesanan harus diantar ke alamat pembeli (bukan ambil sendiri).
+  bool get isDeliveryOrder {
+    final m = deliveryMethod.trim().toLowerCase();
+    if (m.isEmpty) return false;
+    const pickupKeywords = ['ambil', 'pickup', 'pick up', 'pick-up', 'di toko', 'self'];
+    for (final kw in pickupKeywords) {
+      if (m.contains(kw)) return false;
+    }
+    return true;
+  }
+
+  /// Waktu pengiriman target berdasarkan tanggal & jam pilihan pembeli.
+  DateTime? get scheduledDateTime {
+    final raw = scheduledTime.trim();
+    if (raw.isEmpty) return null;
+    final match = RegExp(r'(\d{1,2})\s*[:.]\s*(\d{2})').firstMatch(raw);
+    if (match == null) return null;
+    final hour = int.tryParse(match.group(1)!);
+    final minute = int.tryParse(match.group(2)!);
+    if (hour == null || minute == null || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+      return null;
+    }
+    return DateTime(
+      scheduledDate.year,
+      scheduledDate.month,
+      scheduledDate.day,
+      hour,
+      minute,
+    );
+  }
+
+  /// Label jam target rapi (mis. `14:00`) atau string asli jika format bebas.
+  String get formattedScheduledTime {
+    final dt = scheduledDateTime;
+    if (dt != null) {
+      final hh = dt.hour.toString().padLeft(2, '0');
+      final mm = dt.minute.toString().padLeft(2, '0');
+      return '$hh:$mm';
+    }
+    return scheduledTime.trim();
+  }
+
+  /// Kunci unik tanggal + jam untuk deteksi jadwal bertabrakan.
+  String? get scheduleConflictKey {
+    final rawTime = formattedScheduledTime.toLowerCase();
+    if (rawTime.isEmpty) return null;
+    final datePart =
+        '${scheduledDate.year}-${scheduledDate.month.toString().padLeft(2, '0')}-${scheduledDate.day.toString().padLeft(2, '0')}';
+    return '$datePart|$rawTime';
+  }
+
   /// Normalisasi status UI: Diproses / Dikemas -> 'Dikemas'
   String get normalizedStatus {
     final s = fulfillmentStatus.toLowerCase();
