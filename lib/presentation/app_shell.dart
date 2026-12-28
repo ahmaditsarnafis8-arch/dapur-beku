@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import '../data/models/app_notification.dart';
 import '../state/app_controller.dart';
-import '../state/blizzard_controller.dart';
 import '../state/notification_controller.dart';
 import '../state/theme_controller.dart';
 import 'app_tabs.dart';
@@ -37,35 +36,18 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
+class _AppShellState extends State<AppShell> {
   int _index = AppTabs.beranda;
   int _slideDirection = 0;
   final ValueNotifier<int> _openRestockSignal = ValueNotifier<int>(0);
   final ValueNotifier<int> _openJadwalKirimSignal = ValueNotifier<int>(0);
-  final BlizzardController _blizzard = BlizzardController();
-  late final AnimationController _blizzardAnimation;
   StreamSubscription<AppNotification>? _notifSub;
 
   @override
   void initState() {
     super.initState();
-    _blizzardAnimation = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 16),
-    );
     widget.controller.start();
     _bindNotifications();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _blizzardAnimation.stop();
-      _blizzardAnimation.value = 0.32;
-    } else if (!_blizzardAnimation.isAnimating) {
-      _blizzardAnimation.repeat();
-    }
   }
 
   @override
@@ -96,8 +78,6 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   @override
   void dispose() {
     _notifSub?.cancel();
-    _blizzardAnimation.dispose();
-    _blizzard.dispose();
     _openRestockSignal.dispose();
     _openJadwalKirimSignal.dispose();
     super.dispose();
@@ -124,26 +104,10 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   void _openNotifications() =>
       showNotificationsSheet(context, widget.controller, _setTab);
 
-  Widget _glassTab({required bool active, required Widget child}) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+  Widget _glassTab({required Widget child}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-      child: ListenableBuilder(
-        listenable: _blizzard,
-        child: child,
-        builder: (context, page) {
-          return LiquidGlass(
-            borderRadius: const BorderRadius.all(Radius.circular(30)),
-            blur: 22,
-            frost: _blizzard.frost,
-            snowAnimation: _blizzardAnimation,
-            snowEnabled: _blizzard.blizzard && _blizzard.flakes,
-            snowDensity: _blizzard.density,
-            animateSnow: active && !reduceMotion,
-            child: page!,
-          );
-        },
-      ),
+      child: LiquidGlass(child: child),
     );
   }
 
@@ -154,14 +118,11 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
         (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
             .copyWith(statusBarColor: Colors.transparent);
 
-    return BlizzardScope(
-      config: _blizzard,
-      animation: _blizzardAnimation,
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: overlayStyle,
-        child: ListenableBuilder(
-          listenable: widget.controller,
-          builder: (context, _) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
           if (widget.controller.isLoading &&
               widget.controller.products.isEmpty &&
               widget.controller.orders.isEmpty) {
@@ -172,7 +133,6 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
 
           final pages = [
             _glassTab(
-              active: _index == AppTabs.beranda,
               child: TabEntrance(
                 isActive: _index == AppTabs.beranda,
                 slideDirection: _slideDirection,
@@ -184,7 +144,6 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
               ),
             ),
             _glassTab(
-              active: _index == AppTabs.stok,
               child: TabEntrance(
                 isActive: _index == AppTabs.stok,
                 slideDirection: _slideDirection,
@@ -195,7 +154,6 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
               ),
             ),
             _glassTab(
-              active: _index == AppTabs.settings,
               child: TabEntrance(
                 isActive: _index == AppTabs.settings,
                 slideDirection: _slideDirection,
@@ -207,7 +165,6 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
               ),
             ),
             _glassTab(
-              active: _index == AppTabs.order,
               child: TabEntrance(
                 isActive: _index == AppTabs.order,
                 slideDirection: _slideDirection,
@@ -218,7 +175,6 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
               ),
             ),
             _glassTab(
-              active: _index == AppTabs.jadwal,
               child: TabEntrance(
                 isActive: _index == AppTabs.jadwal,
                 slideDirection: _slideDirection,
@@ -241,12 +197,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
             body: Stack(
               fit: StackFit.expand,
               children: [
-                Positioned.fill(
-                  child: BlizzardBackdrop(
-                    config: _blizzard,
-                    animation: _blizzardAnimation,
-                  ),
-                ),
+                const Positioned.fill(child: GlassBackdrop()),
                 NotificationScope(
                   controller: widget.notificationController,
                   onNavigateTab: _setTab,
@@ -284,7 +235,6 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
             ),
           );
         },
-      ),
       ),
     );
   }

@@ -165,7 +165,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Settings', style: AppText.headlineMd(context)),
+                      Text('Pengaturan', style: AppText.headlineMd(context)),
                       const SizedBox(height: AppSpacing.md),
 
                       // Profil Penjual
@@ -202,7 +202,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Edit Profil',
+                              tooltip: 'Ubah Profil',
                               onPressed: () => _openEditProfileSheet(context),
                               icon: const Icon(Icons.edit_outlined),
                             ),
@@ -385,7 +385,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                             );
                                             _snack(
                                               err ??
-                                                  'Meminta kode pairing ke server bot...',
+                                                  'Meminta kode tautan ke server bot...',
                                             );
                                           }
                                         },
@@ -438,7 +438,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       Clipboard.setData(
                                         ClipboardData(text: s.waPairingCode),
                                       );
-                                      _snack('Kode pairing disalin!');
+                                      _snack('Kode tautan disalin!');
                                     },
                                     icon: const Icon(Icons.copy, size: 16),
                                     label: const Text('Salin'),
@@ -790,7 +790,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               style: AppText.titleMd(context),
                             ),
                             subtitle: Text(
-                              '${buckets[i].orderCount} order • ${formatRupiah(buckets[i].totalRevenue)}',
+                              '${buckets[i].orderCount} pesanan • ${formatRupiah(buckets[i].totalRevenue)}',
                               style: AppText.monoMd(context),
                             ),
                             trailing: Builder(
@@ -838,7 +838,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ListTile(
                         leading: const Icon(Icons.lock_outline),
                         title: Text(
-                          'Ubah Password',
+                          'Ubah Kata Sandi',
                           style: AppText.labelLg(context),
                         ),
                         trailing: const Icon(Icons.chevron_right),
@@ -938,7 +938,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Auto Cek Mutasi ShopeePay',
+                    'Cek Mutasi ShopeePay Otomatis',
                     style: AppText.titleMd(ctx),
                   ),
                   if (s.hasShopeePayAuto)
@@ -1002,12 +1002,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Ubah Password'),
+        title: const Text('Ubah Kata Sandi'),
         content: TextField(
           controller: passCtrl,
           obscureText: true,
           decoration: const InputDecoration(
-            labelText: 'Password Baru',
+            labelText: 'Kata Sandi Baru',
             hintText: 'Minimal 6 karakter',
           ),
         ),
@@ -1026,9 +1026,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (ok == true && passCtrl.text.length >= 6) {
       try {
         await widget.controller.authRepo.updatePassword(passCtrl.text);
-        _snack('Password berhasil diperbarui.');
+        _snack('Kata sandi berhasil diperbarui.');
       } catch (e) {
-        _snack('Gagal mengubah password.');
+        _snack('Gagal mengubah kata sandi.');
       }
     }
     passCtrl.dispose();
@@ -1059,7 +1059,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           content: const Text(
             'Kamu akan keluar dari akun penjual di perangkat ini. Data toko '
-            'dan pesananmu tetap aman, tapi notifikasi order di perangkat ini '
+            'dan pesananmu tetap aman, tapi notifikasi pesanan di perangkat ini '
             'berhenti sampai kamu masuk lagi.',
           ),
           actions: [
@@ -1180,7 +1180,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Edit Profil', style: AppText.headlineMd(context)),
+            Text('Ubah Profil', style: AppText.headlineMd(context)),
             const SizedBox(height: AppSpacing.lg),
             TextField(
               controller: _ownerCtrl,

@@ -54,7 +54,7 @@ void showNotificationsSheet(
                 icon: Icons.notifications_none,
                 title: 'Belum ada notifikasi',
                 subtitle:
-                    'Info order masuk, bukti transfer, dan stok menipis akan tampil di sini.',
+                    'Info pesanan masuk, bukti transfer, dan stok menipis akan tampil di sini.',
               ),
 
             if (approvals.isNotEmpty) ...[
@@ -99,7 +99,7 @@ void showNotificationsSheet(
 
             if (recentOrders.isNotEmpty) ...[
               Text(
-                'Aktivitas Order Terbaru',
+                'Aktivitas Pesanan Terbaru',
                 style: AppText.labelLg(ctx, color: palette.primary),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -123,7 +123,7 @@ void showNotificationsSheet(
                     style: AppText.labelLg(ctx),
                   ),
                   subtitle: Text(
-                    '${o.paymentMethod} • ${o.paymentStatus} • ${o.normalizedStatus} • ${formatRupiah(o.totalAmount)}',
+                    '${o.paymentMethod.label} • ${o.paymentStatus} • ${o.normalizedStatus} • ${formatRupiah(o.totalAmount)}',
                     style: AppText.bodyMd(ctx),
                   ),
                   trailing: const Icon(Icons.chevron_right),

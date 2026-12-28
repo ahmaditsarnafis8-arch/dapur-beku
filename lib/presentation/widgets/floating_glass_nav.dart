@@ -222,13 +222,13 @@ class FloatingGlassNav extends StatefulWidget {
       tab: AppTabs.settings,
       icon: Icons.settings_outlined,
       activeIcon: Icons.settings,
-      label: 'Settings',
+      label: 'Pengaturan',
     ),
     (
       tab: AppTabs.order,
       icon: Icons.receipt_long_outlined,
       activeIcon: Icons.receipt_long,
-      label: 'Order',
+      label: 'Pesanan',
     ),
     (
       tab: AppTabs.jadwal,

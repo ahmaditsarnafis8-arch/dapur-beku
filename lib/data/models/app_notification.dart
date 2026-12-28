@@ -55,9 +55,9 @@ class AppNotification {
 
   String get title {
     return switch (type) {
-      NotificationType.orderNew => 'Order masuk',
-      NotificationType.orderAccepted => 'Order diterima',
-      NotificationType.orderCompleted => 'Order selesai',
+      NotificationType.orderNew => 'Pesanan masuk',
+      NotificationType.orderAccepted => 'Pesanan diterima',
+      NotificationType.orderCompleted => 'Pesanan selesai',
       NotificationType.paymentMismatch => _mismatchTitle,
     };
   }
@@ -71,7 +71,7 @@ class AppNotification {
   }
 
   String get body {
-    final code = orderCode.isEmpty ? 'Order' : orderCode;
+    final code = orderCode.isEmpty ? 'Pesanan' : orderCode;
     final name = customerName.isEmpty ? 'Pelanggan WA' : customerName;
     return switch (type) {
       NotificationType.orderNew =>

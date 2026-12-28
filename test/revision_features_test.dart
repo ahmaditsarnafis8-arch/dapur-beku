@@ -190,10 +190,10 @@ void main() {
       expect(find.text('Stok'), findsOneWidget);
       expect(find.text('Jadwal'), findsOneWidget);
       // Tombol aksi belum muncul sebelum di-expand
-      expect(find.text('Restock'), findsNothing);
+      expect(find.text('Isi Ulang'), findsNothing);
       await tester.tap(find.text('Stok'));
       await tester.pump(const Duration(milliseconds: 350));
-      expect(find.text('Restock'), findsOneWidget);
+      expect(find.text('Isi Ulang'), findsOneWidget);
     });
 
     testWidgets('FloatingGlassNav menampilkan badge merah jadwal saat > 0', (
@@ -283,7 +283,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Diantar'), findsOneWidget);
-      expect(find.text('COD • Cash'), findsOneWidget);
+      expect(find.text('COD • Tunai'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
     });
   });

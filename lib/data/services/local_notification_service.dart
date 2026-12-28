@@ -6,9 +6,9 @@ import '../models/app_notification.dart';
 
 class LocalNotificationService {
   static const String channelId = 'dapur_beku_order';
-  static const String channelName = 'Order';
+  static const String channelName = 'Pesanan';
   static const String channelDescription =
-      'Notifikasi order masuk, diterima, selesai, dan selisih pembayaran';
+      'Notifikasi pesanan masuk, diterima, selesai, dan selisih pembayaran';
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
