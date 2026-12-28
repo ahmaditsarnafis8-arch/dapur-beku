@@ -124,12 +124,8 @@ class _AboutDapurBekuSheetState extends State<_AboutDapurBekuSheet>
   }
 
   (Color fg, Color bg) _featureColors(AppPalette palette, int index) {
-    return switch (index) {
-      0 => (palette.secondary, palette.secondaryContainer),
-      1 => (palette.success, palette.successContainer),
-      2 => (palette.warning, palette.warningContainer),
-      _ => (palette.primary, palette.surfaceContainer),
-    };
+    // Satu warna netral agar tampilan bersih & tidak colorful.
+    return (palette.primary, palette.surfaceContainer);
   }
 
   Animation<double> _cardProgress(int index) {

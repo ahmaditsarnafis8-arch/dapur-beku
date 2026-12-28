@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_text.dart';
+import 'liquid_glass.dart';
 import '../app_tabs.dart';
 
 /// Rentang horizontal tepi kiri dan kanan indikator kapsul pada nav bar.
@@ -372,21 +373,14 @@ class _FloatingGlassNavState extends State<FloatingGlassNav>
               ),
             ],
           ),
-          child: ClipRRect(
+          child: LiquidGlass(
             borderRadius: barRadius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [palette.navGlassStart, palette.navGlassEnd],
-                  ),
-                  borderRadius: barRadius,
-                  border: Border.all(color: palette.navBorder, width: 1),
-                ),
-                child: LayoutBuilder(
+            blur: 22,
+            frost: 0.42,
+            sheenAlpha: 0.16,
+            fillColors: [palette.navGlassStart, palette.navGlassEnd],
+            borderColor: palette.navBorder,
+            child: LayoutBuilder(
                   builder: (context, constraints) {
                     final barWidth = constraints.maxWidth;
                     _lastBarWidth = barWidth;
@@ -510,8 +504,6 @@ class _FloatingGlassNavState extends State<FloatingGlassNav>
                     );
                   },
                 ),
-              ),
-            ),
           ),
         ),
       ),

@@ -13,6 +13,7 @@ import '../../core/utils/sales_report_xlsx.dart';
 import '../../state/app_controller.dart';
 import '../../state/theme_controller.dart';
 import '../widgets/app_chrome.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/tab_entrance.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -226,7 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       StatusPill(
                         label: s.isWaConnected
                             ? 'Terhubung'
-                            : (s.isWaPairing ? 'Menunggu Pairing' : 'Terputus'),
+                            : (s.isWaPairing ? 'Menunggu' : 'Terputus'),
                         icon: s.isWaConnected
                             ? Icons.check_circle_outline
                             : Icons.link_off,
@@ -295,12 +296,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const Divider(),
                       const SizedBox(height: AppSpacing.md),
                       Text(
-                        'Tautkan Nomor Bot WA',
+                        'Tautkan Nomor WA',
                         style: AppText.labelLg(context),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Masukkan nomor WhatsApp untuk mendapatkan kode tautan 8 digit dari server bot.',
+                        'Masukkan nomor WhatsApp untuk menerima kode tautan.',
                         style: AppText.bodyMd(context),
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -317,9 +318,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   child: TextField(
                                     controller: _waPhoneCtrl,
                                     keyboardType: TextInputType.phone,
-                                    decoration: const InputDecoration(
+                                    decoration: InputDecoration(
                                       hintText: '0812-3456-7890',
-                                      prefixIcon: Icon(Icons.phone_outlined),
+                                      prefixIcon: const Icon(
+                                        Icons.phone_outlined,
+                                      ),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 18,
+                                            vertical: 14,
+                                          ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                        borderSide: BorderSide(
+                                          color: palette.outlineVariant,
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                        borderSide: BorderSide(
+                                          color: palette.primary,
+                                          width: 1.5,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -433,86 +463,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: AppSpacing.section),
 
-                // Tampilan
+                // Preferensi Asisten AI
                 StaggerItem(
                   index: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('Tampilan', style: AppText.titleMd(context)),
-                      const SizedBox(height: AppSpacing.md),
-                      SurfaceCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Tema Aplikasi',
-                              style: AppText.labelLg(context),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Pilih tampilan terang, gelap, atau ikuti pengaturan perangkat.',
-                              style: AppText.bodyMd(context),
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            ListenableBuilder(
-                              listenable: widget.themeController,
-                              builder: (context, _) {
-                                return SegmentedButton<ThemeMode>(
-                                  showSelectedIcon: false,
-                                  segments: const [
-                                    ButtonSegment<ThemeMode>(
-                                      value: ThemeMode.system,
-                                      icon: Icon(
-                                        Icons.brightness_auto,
-                                        size: 18,
-                                      ),
-                                      label: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text('Sistem', maxLines: 1),
-                                      ),
-                                    ),
-                                    ButtonSegment<ThemeMode>(
-                                      value: ThemeMode.light,
-                                      icon: Icon(Icons.light_mode, size: 18),
-                                      label: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text('Terang', maxLines: 1),
-                                      ),
-                                    ),
-                                    ButtonSegment<ThemeMode>(
-                                      value: ThemeMode.dark,
-                                      icon: Icon(Icons.dark_mode, size: 18),
-                                      label: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text('Gelap', maxLines: 1),
-                                      ),
-                                    ),
-                                  ],
-                                  selected: {widget.themeController.mode},
-                                  onSelectionChanged: (selection) {
-                                    if (selection.isNotEmpty) {
-                                      widget.themeController.setMode(
-                                        selection.first,
-                                      );
-                                    }
-                                  },
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.section),
-
-                // Preferensi Agent AI
-                StaggerItem(
-                  index: 5,
                   child: Text(
-                    'Preferensi Agent AI',
+                    'Preferensi Asisten AI',
                     style: AppText.titleMd(context),
                   ),
                 ),
@@ -524,7 +479,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Text('Gaya Bahasa Bot', style: AppText.labelLg(context)),
                       const SizedBox(height: 4),
                       Text(
-                        'Tulis gaya bahasa yang kamu inginkan. Perubahan langsung berlaku di chat WA berikutnya.',
+                        'Berlaku pada pesan WA berikutnya.',
                         style: AppText.bodyMd(context),
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -599,23 +554,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     }
                                   },
                             icon: const Icon(Icons.save_outlined, size: 18),
-                            label: const Text('Simpan Gaya Bahasa'),
+                            label: const Text('Simpan'),
                           ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.md),
                       const Divider(),
                       const SizedBox(height: AppSpacing.xs),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          'Alert Stok Berlebih & Habis',
-                          style: AppText.labelLg(context),
-                        ),
-                        subtitle: Text(
-                          'Tampilkan saran AI di tombol AssistiveTouch',
-                          style: AppText.bodyMd(context),
-                        ),
+                      _GlassSwitchRow(
+                        title: 'Peringatan Stok',
+                        subtitle: 'Saran stok habis & berlebih di Asisten AI',
                         value: s.stockAlertEnabled,
                         onChanged: (v) async {
                           final err = await widget.controller.updateSettings({
@@ -624,16 +572,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           if (err != null) _snack(err);
                         },
                       ),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          'Deteksi Over-Orderan',
-                          style: AppText.labelLg(context),
-                        ),
-                        subtitle: Text(
-                          'Batas antrean harian: ${s.dailyOrderLimit} order aktif',
-                          style: AppText.bodyMd(context),
-                        ),
+                      const Divider(),
+                      _GlassSwitchRow(
+                        title: 'Deteksi Kelebihan Pesanan',
+                        subtitle: 'Batas harian: ${s.dailyOrderLimit} pesanan aktif',
                         value: s.overOrderAlertEnabled,
                         onChanged: (v) async {
                           final err = await widget.controller.updateSettings({
@@ -708,16 +650,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: AppText.labelLg(context),
                       ),
                       const SizedBox(height: AppSpacing.xs),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          'Terima Cash',
-                          style: AppText.labelLg(context),
-                        ),
-                        subtitle: Text(
-                          'Order cash langsung diterima dan dibayar saat serah terima',
-                          style: AppText.bodyMd(context),
-                        ),
+                      _GlassSwitchRow(
+                        title: 'Terima Tunai',
+                        subtitle: 'Dibayar saat pesanan diterima',
                         value: s.acceptCash,
                         onChanged: (v) async {
                           if (!v && !s.acceptTransfer) {
@@ -729,16 +664,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           if (err != null) _snack(err);
                         },
                       ),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          'Terima Transfer',
-                          style: AppText.labelLg(context),
-                        ),
-                        subtitle: Text(
-                          'Pembeli mengirim bukti transfer atau QRIS via WA',
-                          style: AppText.bodyMd(context),
-                        ),
+                      const Divider(),
+                      _GlassSwitchRow(
+                        title: 'Terima Transfer',
+                        subtitle: 'Kirim bukti transfer atau QRIS via WA',
                         value: s.acceptTransfer,
                         onChanged: (v) async {
                           if (!v && !s.acceptCash) {
@@ -750,17 +679,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           if (err != null) _snack(err);
                         },
                       ),
-                      if (s.acceptTransfer)
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            'Setujui otomatis jika nominal cocok',
-                            style: AppText.labelLg(context),
-                          ),
-                          subtitle: Text(
-                            'Order transfer langsung lunas bila nominal bukti sama persis',
-                            style: AppText.bodyMd(context),
-                          ),
+                      if (s.acceptTransfer) ...[
+                        const Divider(),
+                        _GlassSwitchRow(
+                          title: 'Setujui Otomatis',
+                          subtitle: 'Lunas otomatis bila nominal sesuai',
                           value: s.transferAutoApprove,
                           onChanged: (v) async {
                             final err = await widget.controller
@@ -768,6 +691,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             if (err != null) _snack(err);
                           },
                         ),
+                      ],
                     ],
                   ),
                 ),
@@ -1433,6 +1357,43 @@ class _EditPaymentSheetState extends State<_EditPaymentSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _GlassSwitchRow extends StatelessWidget {
+  const _GlassSwitchRow({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppText.labelLg(context)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: AppText.labelSm(context)),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          GlassToggle(value: value, onChanged: onChanged, label: title),
+        ],
       ),
     );
   }

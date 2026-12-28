@@ -163,7 +163,7 @@ void main() {
       );
 
       // Tutup dan tambahkan produk menipis + jadwal bertabrakan
-      await tester.tap(find.byTooltip('Tutup'));
+      await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
 
       ctrl.products = [

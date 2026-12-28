@@ -12,7 +12,9 @@ import '../../core/theme/app_text.dart';
 import '../../core/utils/content_filter.dart';
 import '../../core/utils/error_message.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../state/blizzard_controller.dart';
 import '../widgets/about_sheet.dart';
+import '../widgets/liquid_glass.dart';
 import 'login_intro_timeline.dart';
 
 export 'login_intro_timeline.dart';
@@ -27,7 +29,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _storeCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
@@ -36,6 +38,11 @@ class _LoginScreenState extends State<LoginScreen>
   late final AnimationController _introController = AnimationController(
     vsync: this,
     duration: LoginIntroTimeline.totalDuration,
+  );
+  final BlizzardController _blizzard = BlizzardController();
+  late final AnimationController _blizzardAnimation = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 16),
   );
   bool _introStarted = false;
 
@@ -79,15 +86,22 @@ class _LoginScreenState extends State<LoginScreen>
     if (disableAnimations) {
       _introStarted = true;
       _introController.value = 1.0;
-    } else if (!_introStarted) {
-      _introStarted = true;
-      _introController.forward();
+      _blizzardAnimation.stop();
+      _blizzardAnimation.value = 0.32;
+    } else {
+      if (!_blizzardAnimation.isAnimating) _blizzardAnimation.repeat();
+      if (!_introStarted) {
+        _introStarted = true;
+        _introController.forward();
+      }
     }
   }
 
   @override
   void dispose() {
     _introController.dispose();
+    _blizzardAnimation.dispose();
+    _blizzard.dispose();
     _storeCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
@@ -191,59 +205,83 @@ class _LoginScreenState extends State<LoginScreen>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayStyle,
       child: Scaffold(
-        backgroundColor: palette.surface,
-        body: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.only(bottom: bottomPad),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: _OverlapColumn(
-                overlap: 36,
-                top: _buildHeader(context, palette, disableAnimations),
-                bottom: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.pageMargin,
-                      ),
-                      child: _buildAnimatedCard(
-                        context,
-                        palette: palette,
-                        disableAnimations: disableAnimations,
-                        switchDuration: switchDuration,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.pageMargin,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.verified_user_outlined,
-                            size: 16,
-                            color: palette.secondary,
+        backgroundColor: Colors.transparent,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: BlizzardBackdrop(
+                config: _blizzard,
+                animation: _blizzardAnimation,
+              ),
+            ),
+            SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.only(bottom: bottomPad),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: _OverlapColumn(
+                    overlap: 36,
+                    top: _buildHeader(context, palette, disableAnimations),
+                    bottom: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.pageMargin,
                           ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'Aplikasi order dan penyimpan data stok',
-                              style: AppText.labelMd(context),
-                              textAlign: TextAlign.center,
+                          child: _buildAnimatedCard(
+                            context,
+                            palette: palette,
+                            disableAnimations: disableAnimations,
+                            switchDuration: switchDuration,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.pageMargin,
+                          ),
+                          child: LiquidGlass(
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(999),
+                            ),
+                            blur: 12,
+                            frost: 0.3,
+                            sheenAlpha: 0.14,
+                            fillOpacity: 0.7,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.verified_user_outlined,
+                                  size: 16,
+                                  color: palette.secondary,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'Aplikasi order dan penyimpan data stok',
+                                    style: AppText.labelMd(context),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -469,25 +507,12 @@ class _LoginScreenState extends State<LoginScreen>
     required bool disableAnimations,
     required Duration switchDuration,
   }) {
-    final card = Container(
+    final card = LiquidGlass(
+      borderRadius: const BorderRadius.all(Radius.circular(28)),
+      blur: 24,
+      frost: _blizzard.frost,
+      sheenAlpha: 0.22,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0.0, 0.3],
-          colors: [palette.loginCardTop, palette.loginCardBottom],
-        ),
-        border: Border.all(color: palette.loginCardBorder, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: palette.loginCardShadow,
-            blurRadius: 32,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
       child: Form(
         key: _formKey,
         child: AnimatedSize(
