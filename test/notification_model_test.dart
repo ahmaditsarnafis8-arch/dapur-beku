@@ -24,8 +24,8 @@ void main() {
 
       expect(n.type, NotificationType.orderNew);
       expect(n.paymentMethod, PaymentMethod.cash);
-      expect(n.title, 'Order masuk');
-      expect(n.body, 'ORD-123 dari Budi, Rp.45.000 (Cash)');
+      expect(n.title, 'Pesanan masuk');
+      expect(n.body, 'ORD-123 dari Budi, Rp.45.000 (Tunai)');
       expect(n.body.contains('6281234567890'), isFalse);
       expect(n.targetTab, AppTabs.order);
     });
@@ -43,7 +43,7 @@ void main() {
           'payment_method': 'transfer',
         },
       });
-      expect(accepted.title, 'Order diterima');
+      expect(accepted.title, 'Pesanan diterima');
       expect(accepted.body, 'ORD-124 dari Sari, Rp.70.000 (Transfer)');
       expect(accepted.targetTab, AppTabs.order);
 
@@ -59,7 +59,7 @@ void main() {
           'payment_method': 'cash',
         },
       });
-      expect(completed.title, 'Order selesai');
+      expect(completed.title, 'Pesanan selesai');
       expect(completed.body, 'ORD-125 dari Ani, Rp.35.000');
       expect(completed.targetTab, AppTabs.order);
     });

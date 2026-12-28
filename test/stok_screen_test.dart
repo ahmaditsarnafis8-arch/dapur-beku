@@ -171,13 +171,13 @@ void main() {
           find.text('${formatRupiah(20000)}/pack • Stok 10 • Dipesan 2'),
           findsOneWidget,
         );
-        expect(find.text('Edit Produk'), findsOneWidget);
+        expect(find.text('Ubah Produk'), findsOneWidget);
         expect(find.text('Kosongkan Stok (0)'), findsOneWidget);
         expect(find.text('Hapus Menu Permanen'), findsOneWidget);
         expect(find.text('Tutup'), findsOneWidget);
 
         // Masuk mode edit
-        await tester.tap(find.text('Edit Produk'));
+        await tester.tap(find.text('Ubah Produk'));
         await tester.pumpAndSettle();
 
         // Tanpa perubahan, tombol Simpan nonaktif
@@ -247,7 +247,7 @@ void main() {
 
         await tester.tap(find.text('Dimsum Ayam'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Edit Produk'));
+        await tester.tap(find.text('Ubah Produk'));
         await tester.pumpAndSettle();
 
         await tester.enterText(
@@ -292,7 +292,7 @@ void main() {
         // Buka lagi -> edit -> simpan (loading aktif)
         await tester.tap(find.text('Dimsum Ayam'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Edit Produk'));
+        await tester.tap(find.text('Ubah Produk'));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.widgetWithText(TextField, 'Dimsum Ayam'),
@@ -363,7 +363,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Dimsum Ayam'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Edit Produk'));
+        await tester.tap(find.text('Ubah Produk'));
         await tester.pumpAndSettle();
 
         tester.view.viewInsets = const FakeViewPadding(bottom: 240);

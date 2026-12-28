@@ -174,7 +174,7 @@ class DapurBekuRepository {
     if (booked > 0) {
       throw PostgrestException(
         message:
-            'Menu masih dipesan pembeli ($booked unit). Selesaikan atau batalkan order dulu.',
+            'Menu masih dipesan pembeli ($booked unit). Selesaikan atau batalkan pesanan dulu.',
       );
     }
 

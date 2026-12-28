@@ -11,14 +11,14 @@ String friendlyError(Object error) {
     return 'Koneksi internet bermasalah. Coba lagi sebentar.';
   }
   if (error is RealtimeSubscribeException) {
-    return 'Gagal tersambung ke data real-time. Coba muat ulang.';
+    return 'Gagal tersambung ke data langsung. Coba muat ulang.';
   }
   return 'Terjadi kesalahan. Coba lagi.';
 }
 
 String _authMessage(String raw) {
   final msg = raw.toLowerCase();
-  if (msg.contains('invalid login')) return 'Email atau password salah.';
+  if (msg.contains('invalid login')) return 'Email atau kata sandi salah.';
   if (msg.contains('email not confirmed')) {
     return 'Email belum diverifikasi. Cek kotak masuk email kamu.';
   }

@@ -10,7 +10,7 @@ abstract final class AppInfo {
   static const descriptionParagraphs = <String>[
     'Dapur Beku adalah aplikasi manajemen bisnis cerdas yang membantu pelaku '
         'usaha mengelola operasional secara praktis, efisien, dan terorganisir '
-        'dalam satu platform. Mulai dari pemantauan stok secara real-time, '
+        'dalam satu platform. Mulai dari pemantauan stok secara langsung, '
         'rekap pesanan otomatis, pengelolaan transaksi, hingga penjadwalan '
         'pengiriman dan perencanaan persediaan.',
     'Didukung teknologi AI, Dapur Beku menghadirkan asisten virtual untuk '
@@ -36,13 +36,13 @@ abstract final class AppInfo {
           'Pantau stok siap jual dan stok dipesan, ubah jumlahnya dalam sekali ketuk.',
     ),
     (
-      title: 'Rekap Order',
+      title: 'Rekap Pesanan',
       subtitle:
           'Pesanan WhatsApp masuk otomatis. Konfirmasi bukti bayar dan pantau status kirim.',
     ),
     (
-      title: 'Jadwal Kirim & Restock',
-      subtitle: 'Atur pengiriman harian dan terapkan saran restock dari AI.',
+      title: 'Jadwal Kirim & Isi Ulang',
+      subtitle: 'Atur pengiriman harian dan terapkan saran isi ulang dari AI.',
     ),
     (
       title: 'Bot WA AI',

@@ -74,7 +74,7 @@ class _OrderScreenState extends State<OrderScreen> {
                 StaggerItem(
                   index: 1,
                   child: Text(
-                    'Rekap Order',
+                    'Rekap Pesanan',
                     style: AppText.headlineMd(context),
                   ),
                 ),
@@ -126,7 +126,7 @@ class _OrderScreenState extends State<OrderScreen> {
                                 ),
                               ),
                               Text(
-                                'Order Masuk',
+                                'Pesanan Masuk',
                                 style: AppText.labelSm(context),
                               ),
                             ],
@@ -305,24 +305,10 @@ class _OrderCard extends StatelessWidget {
           Text(order.itemsSummary, style: AppText.bodyMd(context)),
           if (displayApproval != null &&
               displayApproval.aiNotes.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: displayApproval.isExactMatchFor(order.totalAmount)
-                    ? palette.successContainer
-                    : palette.errorContainer,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Text(
-                displayApproval.aiNotes,
-                style: AppText.labelMd(
-                  context,
-                  color: displayApproval.isExactMatchFor(order.totalAmount)
-                      ? palette.onSuccessContainer
-                      : palette.onErrorContainer,
-                ),
-              ),
+            const SizedBox(height: AppSpacing.sm),
+            NominalStatusBadge(
+              text: displayApproval.aiNotes,
+              isMatch: displayApproval.isExactMatchFor(order.totalAmount),
             ),
           ],
           const SizedBox(height: AppSpacing.md),
@@ -364,7 +350,7 @@ class _OrderCard extends StatelessWidget {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              err ?? 'Order ${order.orderCode} selesai.',
+                              err ?? 'Pesanan ${order.orderCode} selesai.',
                             ),
                           ),
                         );
@@ -406,7 +392,7 @@ class _OrderCard extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                err ?? 'Order ${order.orderCode} ditandai siap kirim.',
+                err ?? 'Pesanan ${order.orderCode} ditandai siap kirim.',
               ),
             ),
           );
@@ -425,13 +411,13 @@ class _OrderCard extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                err ?? 'Order ${order.orderCode} disetujui & siap kirim.',
+                err ?? 'Pesanan ${order.orderCode} disetujui & siap kirim.',
               ),
             ),
           );
         },
         icon: const Icon(Icons.check_circle_outline, size: 18),
-        label: const Text('Approve'),
+        label: const Text('Setujui'),
       );
     }
 
