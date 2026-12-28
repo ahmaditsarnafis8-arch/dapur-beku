@@ -251,7 +251,6 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
       barrierDismissible: true,
       builder: (ctx) {
         final palette = ctx.palette;
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
         final titleColor = palette.onSurface;
         final mutedColor = palette.onSurfaceVariant;
         final screenHeight = MediaQuery.sizeOf(ctx).height;
