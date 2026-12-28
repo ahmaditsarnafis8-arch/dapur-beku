@@ -251,21 +251,21 @@ class AppController extends ChangeNotifier {
       final prev = _knownOrderStates[o.id];
       if (prev == null) {
         NotificationService.show(
-          title: 'Order Masuk ${o.orderCode}',
+          title: 'Pesanan Masuk ${o.orderCode}',
           body:
-              '${o.customerName} (${o.paymentMethod}) • ${formatRupiah(o.totalAmount)}',
+              '${o.customerName} (${o.paymentMethod.label}) • ${formatRupiah(o.totalAmount)}',
         );
       } else {
         if (prev.paymentStatus != o.paymentStatus && o.isPaid) {
           NotificationService.show(
-            title: 'Order ${o.orderCode} Diterima (Lunas)',
+            title: 'Pesanan ${o.orderCode} Diterima (Lunas)',
             body: '${o.customerName} • ${o.itemsSummary}',
           );
         }
         if (prev.fulfillmentStatus != o.fulfillmentStatus &&
             o.normalizedStatus == 'Selesai') {
           NotificationService.show(
-            title: 'Order ${o.orderCode} Selesai',
+            title: 'Pesanan ${o.orderCode} Selesai',
             body: 'Pesanan ${o.customerName} telah selesai diproses.',
           );
         }
@@ -346,7 +346,7 @@ class AppController extends ChangeNotifier {
 
   Future<String?> deleteProduct(Product product) async {
     if (product.bookedStock > 0) {
-      return 'Menu masih dipesan pembeli (${product.bookedStock} ${product.satuan}). Selesaikan atau batalkan order dulu.';
+      return 'Menu masih dipesan pembeli (${product.bookedStock} ${product.satuan}). Selesaikan atau batalkan pesanan dulu.';
     }
     try {
       await repo.deleteProduct(product.id);
@@ -431,8 +431,8 @@ class AppController extends ChangeNotifier {
           minStock: p.minStock,
           recommendedRestockQty: recommendedQty,
           aiReason: isOut
-              ? 'Stok ${p.nama} sudah habis (0 ${p.satuan}). Segera lakukan restock agar pesanan tidak tertunda.'
-              : 'Stok ${p.nama} menipis (${p.readyStock} ${p.satuan}, minimum ${p.minStock} ${p.satuan}). Disarankan segera restock.',
+              ? 'Stok ${p.nama} sudah habis (0 ${p.satuan}). Segera isi ulang agar pesanan tidak tertunda.'
+              : 'Stok ${p.nama} menipis (${p.readyStock} ${p.satuan}, minimum ${p.minStock} ${p.satuan}). Disarankan segera isi ulang.',
           isResolved: false,
           createdAt: p.updatedAt,
         ),

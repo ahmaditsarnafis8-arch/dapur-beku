@@ -346,7 +346,7 @@ void main() {
       final bytes = SalesReportXlsxWriter.encode(report);
       final decoded = Excel.decodeBytes(bytes);
 
-      expect(decoded.sheets.keys, containsAll(['Ringkasan', 'Rincian Order', 'Per Produk']));
+      expect(decoded.sheets.keys, containsAll(['Ringkasan', 'Rincian Pesanan', 'Per Produk']));
 
       // Cek sheet Ringkasan: data baris index 6, total index 7 memakai SUM
       final summary = decoded.sheets['Ringkasan']!;
@@ -358,10 +358,10 @@ void main() {
       );
 
       // Cek sheet Rincian Order: header + 1 order + total formula SUM, tanpa kolom HP
-      final orderSheet = decoded.sheets['Rincian Order']!;
+      final orderSheet = decoded.sheets['Rincian Pesanan']!;
       expect(
         orderSheet.cell(CellIndex.indexByString('A1')).value.toString(),
-        contains('Kode Order'),
+        contains('Kode Pesanan'),
       );
       expect(orderSheet.cell(CellIndex.indexByString('H2')).value, const IntCellValue(70000));
       expect(

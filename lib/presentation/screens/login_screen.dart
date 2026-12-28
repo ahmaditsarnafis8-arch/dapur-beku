@@ -12,7 +12,6 @@ import '../../core/theme/app_text.dart';
 import '../../core/utils/content_filter.dart';
 import '../../core/utils/error_message.dart';
 import '../../data/repositories/auth_repository.dart';
-import '../../state/blizzard_controller.dart';
 import '../widgets/about_sheet.dart';
 import '../widgets/liquid_glass.dart';
 import 'login_intro_timeline.dart';
@@ -38,11 +37,6 @@ class _LoginScreenState extends State<LoginScreen>
   late final AnimationController _introController = AnimationController(
     vsync: this,
     duration: LoginIntroTimeline.totalDuration,
-  );
-  final BlizzardController _blizzard = BlizzardController();
-  late final AnimationController _blizzardAnimation = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 16),
   );
   bool _introStarted = false;
 
@@ -86,22 +80,15 @@ class _LoginScreenState extends State<LoginScreen>
     if (disableAnimations) {
       _introStarted = true;
       _introController.value = 1.0;
-      _blizzardAnimation.stop();
-      _blizzardAnimation.value = 0.32;
-    } else {
-      if (!_blizzardAnimation.isAnimating) _blizzardAnimation.repeat();
-      if (!_introStarted) {
-        _introStarted = true;
-        _introController.forward();
-      }
+    } else if (!_introStarted) {
+      _introStarted = true;
+      _introController.forward();
     }
   }
 
   @override
   void dispose() {
     _introController.dispose();
-    _blizzardAnimation.dispose();
-    _blizzard.dispose();
     _storeCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
@@ -148,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen>
     try {
       await widget.authRepo.resetPassword(email);
       if (mounted) {
-        _showSnack('Tautan reset password dikirim ke $email.');
+        _showSnack('Tautan atur ulang kata sandi dikirim ke $email.');
       }
     } catch (e) {
       if (mounted) _showSnack(friendlyError(e));
@@ -209,12 +196,7 @@ class _LoginScreenState extends State<LoginScreen>
         body: Stack(
           fit: StackFit.expand,
           children: [
-            Positioned.fill(
-              child: BlizzardBackdrop(
-                config: _blizzard,
-                animation: _blizzardAnimation,
-              ),
-            ),
+            const Positioned.fill(child: GlassBackdrop()),
             SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.only(bottom: bottomPad),
@@ -266,7 +248,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    'Aplikasi order dan penyimpan data stok',
+                                    'Aplikasi pesanan dan penyimpan data stok',
                                     style: AppText.labelMd(context),
                                     textAlign: TextAlign.center,
                                   ),
@@ -468,7 +450,7 @@ class _LoginScreenState extends State<LoginScreen>
     bool disableAnimations,
   ) {
     final text = Text(
-      'Kelola stok, rekap order, dan jadwal restock',
+      'Kelola stok, rekap pesanan, dan jadwal isi ulang',
       style: AppText.bodyMd(context, color: palette.headerOnMuted),
       textAlign: TextAlign.center,
     );
@@ -510,7 +492,6 @@ class _LoginScreenState extends State<LoginScreen>
     final card = LiquidGlass(
       borderRadius: const BorderRadius.all(Radius.circular(28)),
       blur: 24,
-      frost: _blizzard.frost,
       sheenAlpha: 0.22,
       padding: const EdgeInsets.all(24),
       child: Form(
@@ -604,7 +585,7 @@ class _LoginScreenState extends State<LoginScreen>
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: Text('Password', style: AppText.labelLg(context)),
+                    child: Text('Kata Sandi', style: AppText.labelLg(context)),
                   ),
                   AnimatedSwitcher(
                     duration: switchDuration,
@@ -621,7 +602,7 @@ class _LoginScreenState extends State<LoginScreen>
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
                             onPressed: _submitting ? null : _forgotPassword,
-                            child: const Text('Lupa Password?'),
+                            child: const Text('Lupa Kata Sandi?'),
                           )
                         : const SizedBox.shrink(key: ValueKey('no-forgot-btn')),
                   ),
@@ -637,12 +618,12 @@ class _LoginScreenState extends State<LoginScreen>
                   palette,
                   hintText: _isRegister
                       ? 'Minimal 6 karakter'
-                      : 'Masukkan password',
+                      : 'Masukkan kata sandi',
                   prefixIcon: Icons.lock_outline,
                   suffixIcon: IconButton(
                     tooltip: _obscure
-                        ? 'Tampilkan password'
-                        : 'Sembunyikan password',
+                        ? 'Tampilkan kata sandi'
+                        : 'Sembunyikan kata sandi',
                     onPressed: () => setState(() => _obscure = !_obscure),
                     icon: Icon(
                       _obscure
@@ -653,7 +634,7 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
                 validator: (v) {
                   if (v == null || v.length < 6) {
-                    return 'Password minimal 6 karakter';
+                    return 'Kata sandi minimal 6 karakter';
                   }
                   return null;
                 },

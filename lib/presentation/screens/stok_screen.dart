@@ -712,7 +712,7 @@ class _ProductActionDialogState extends State<_ProductActionDialog> {
           ),
           onPressed: _enterEditMode,
           icon: const Icon(Icons.edit_outlined, size: 18),
-          label: const Text('Edit Produk'),
+          label: const Text('Ubah Produk'),
         ),
         const SizedBox(height: AppSpacing.sm),
         if (canClear) ...[
@@ -757,7 +757,7 @@ class _ProductActionDialogState extends State<_ProductActionDialog> {
         Row(
           children: [
             Expanded(
-              child: Text('Edit Produk', style: AppText.headlineMd(context)),
+              child: Text('Ubah Produk', style: AppText.headlineMd(context)),
             ),
             Text(
               '${validation.sanitizedNama.length}/${ProductEditValidator.maxNameLength}',

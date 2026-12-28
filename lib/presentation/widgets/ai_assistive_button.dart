@@ -311,7 +311,7 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
                     isCritical: p.status == StockStatus.habis,
                   ),
               ],
-              actionLabel: 'Restock',
+              actionLabel: 'Isi Ulang',
               onAction: () {
                 Navigator.pop(ctx);
                 if (widget.onNavigateRestock != null) {
@@ -331,7 +331,7 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
               icon: Icons.bolt_rounded,
               color: palette.warning,
               badgeBg: palette.warningContainer,
-              title: 'Over Order',
+              title: 'Kelebihan Pesanan',
               count: widget.controller.toPackCount,
               items: [
                 _AiInsightItem(
@@ -364,7 +364,7 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
                 for (final group in conflicts)
                   _AiInsightItem(
                     title:
-                        '${relativeDayLabel(group.date)} • ${group.timeLabel} (${group.orders.length} order)',
+                        '${relativeDayLabel(group.date)} • ${group.timeLabel} (${group.orders.length} pesanan)',
                     subtitle: group.orders
                         .map((o) => '${o.customerName} (${o.orderCode})')
                         .join(' • '),
@@ -463,7 +463,7 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Arahan Agent AI',
+                                'Arahan Asisten AI',
                                 style: AppText.titleMd(ctx, color: titleColor),
                               ),
                               if (sections.isNotEmpty)

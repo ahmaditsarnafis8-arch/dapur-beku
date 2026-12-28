@@ -109,7 +109,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Jadwal Kirim & Restock',
+                        'Jadwal Kirim & Isi Ulang',
                         style: AppText.headlineMd(context),
                       ),
                       const SizedBox(height: 2),
@@ -175,7 +175,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
                             ),
                             Expanded(
                               child: _SegmentButton(
-                                label: 'Jadwal Restock',
+                                label: 'Jadwal Isi Ulang',
                                 count: restocks.length,
                                 selected: !_showKirim,
                                 duration: switchDuration,
@@ -261,7 +261,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
                               if (restocks.isEmpty)
                                 const EmptyStateCard(
                                   icon: Icons.inventory_2_outlined,
-                                  title: 'Belum ada saran restock',
+                                  title: 'Belum ada saran isi ulang',
                                   subtitle:
                                       'AI akan otomatis mencatat produk saat stok menyentuh batas minimum.',
                                 )
@@ -668,7 +668,7 @@ class _DeliveryCard extends StatelessWidget {
                         SnackBar(
                           content: Text(
                             err ??
-                                'Order ${order.orderCode} ditandai terkirim.',
+                                'Pesanan ${order.orderCode} ditandai terkirim.',
                           ),
                         ),
                       );
@@ -691,7 +691,7 @@ class _DeliveryCard extends StatelessWidget {
                         SnackBar(
                           content: Text(
                             err ??
-                                'Order ${order.orderCode} ditandai siap kirim.',
+                                'Pesanan ${order.orderCode} ditandai siap kirim.',
                           ),
                         ),
                       );

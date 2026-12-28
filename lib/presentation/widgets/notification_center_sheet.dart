@@ -124,7 +124,7 @@ class _NotificationCenterSheet extends StatelessWidget {
                               icon: Icons.notifications_none_outlined,
                               title: 'Belum ada notifikasi',
                               subtitle:
-                                  'Notifikasi order baru, diterima, selesai, dan selisih pembayaran akan tampil di sini.',
+                                  'Notifikasi pesanan baru, diterima, selesai, dan selisih pembayaran akan tampil di sini.',
                             ),
                           ],
                         )
