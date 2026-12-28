@@ -10,7 +10,7 @@ abstract final class NotificationService {
   static const _channelId = 'dapur_beku_orders';
   static const _channelName = 'Pesanan Dapur Beku';
   static const _channelDesc =
-      'Notifikasi order masuk, pembayaran diterima, dan pesanan selesai';
+      'Notifikasi pesanan masuk, pembayaran diterima, dan pesanan selesai';
   static const _primaryIcon = 'ic_stat_notification';
   static const _fallbackIcon = '@mipmap/ic_launcher';
 

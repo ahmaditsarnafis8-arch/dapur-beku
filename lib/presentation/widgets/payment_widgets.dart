@@ -6,6 +6,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/order_record.dart';
 import 'app_chrome.dart';
+import 'liquid_glass.dart';
 
 /// Badge metode pembayaran Cash/COD/Transfer memakai StatusPill bertoken.
 class PaymentMethodPill extends StatelessWidget {
@@ -22,14 +23,14 @@ class PaymentMethodPill extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isCod) {
       return const StatusPill(
-        label: 'COD • Cash',
+        label: 'COD • Tunai',
         icon: Icons.payments_outlined,
         tone: BadgeTone.warning,
       );
     }
     return switch (method) {
       PaymentMethod.cash => const StatusPill(
-        label: 'Cash',
+        label: 'Tunai',
         icon: Icons.payments_outlined,
         tone: BadgeTone.success,
       ),
@@ -61,6 +62,81 @@ class DeliveryTypePill extends StatelessWidget {
       label: 'Diambil',
       icon: Icons.storefront_outlined,
       tone: BadgeTone.success,
+    );
+  }
+}
+
+/// Status nominal bukti transfer hasil pembacaan AI dalam bentuk pil liquid
+/// glass: hijau bila nominal cocok, merah bila belum cocok.
+class NominalStatusBadge extends StatelessWidget {
+  const NominalStatusBadge({
+    super.key,
+    required this.text,
+    required this.isMatch,
+  });
+
+  final String text;
+  final bool isMatch;
+
+  /// Setara pil penuh untuk satu baris, tetap rapi bila teksnya beberapa baris.
+  static const _radius = BorderRadius.all(Radius.circular(20));
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final (tone, container, onContainer) = isMatch
+        ? (
+            palette.success,
+            palette.successContainer,
+            palette.onSuccessContainer,
+          )
+        : (palette.error, palette.errorContainer, palette.onErrorContainer);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: _radius,
+        boxShadow: [
+          BoxShadow(
+            color: tone.withValues(alpha: isDark ? 0.14 : 0.18),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: LiquidGlass(
+        borderRadius: _radius,
+        blur: 0,
+        frost: 0,
+        sheenAlpha: isDark ? 0.12 : 0.22,
+        fillColors: [
+          Color.lerp(container, tone, isDark ? 0.16 : 0.08)!,
+          container,
+          Color.lerp(container, tone, isDark ? 0.10 : 0.20)!,
+        ],
+        borderColor: tone.withValues(alpha: isDark ? 0.55 : 0.45),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isMatch ? Icons.verified_outlined : Icons.warning_amber_rounded,
+              size: 16,
+              color: tone,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                text,
+                style: AppText.labelMd(
+                  context,
+                  color: onContainer,
+                ).copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

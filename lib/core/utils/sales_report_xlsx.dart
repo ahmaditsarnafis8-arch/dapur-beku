@@ -13,7 +13,7 @@ import 'sales_report.dart';
 /// formula `SUM` asli pada baris total).
 abstract final class SalesReportXlsxWriter {
   static const String _summarySheet = 'Ringkasan';
-  static const String _ordersSheet = 'Rincian Order';
+  static const String _ordersSheet = 'Rincian Pesanan';
   static const String _productsSheet = 'Per Produk';
 
   static final DateFormat _dateTimeFmt = DateFormat('dd/MM/yyyy HH:mm');
@@ -237,10 +237,10 @@ abstract final class SalesReportXlsxWriter {
     sheet.setRowHeight(headerRow, 24);
     const headers = <({String label, bool isNumeric})>[
       (label: 'Periode', isNumeric: false),
-      (label: 'Total Order', isNumeric: true),
-      (label: 'Order Cash', isNumeric: true),
-      (label: 'Pendapatan Cash', isNumeric: true),
-      (label: 'Order Transfer', isNumeric: true),
+      (label: 'Total Pesanan', isNumeric: true),
+      (label: 'Pesanan Tunai', isNumeric: true),
+      (label: 'Pendapatan Tunai', isNumeric: true),
+      (label: 'Pesanan Transfer', isNumeric: true),
       (label: 'Pendapatan Transfer', isNumeric: true),
       (label: 'Total Pendapatan', isNumeric: true),
     ];
@@ -325,7 +325,7 @@ abstract final class SalesReportXlsxWriter {
 
     sheet.setRowHeight(0, 24);
     const headers = <({String label, bool isNumeric})>[
-      (label: 'Kode Order', isNumeric: false),
+      (label: 'Kode Pesanan', isNumeric: false),
       (label: 'Tanggal & Jam', isNumeric: false),
       (label: 'Nama Pelanggan', isNumeric: false),
       (label: 'Item', isNumeric: false),
@@ -370,7 +370,7 @@ abstract final class SalesReportXlsxWriter {
         putText(
           c,
           totalRow,
-          c == 1 ? '${rows.length} order' : '',
+          c == 1 ? '${rows.length} pesanan' : '',
           totalLabelStyle,
         );
       }
@@ -411,7 +411,7 @@ abstract final class SalesReportXlsxWriter {
     sheet.setRowHeight(0, 24);
     const headers = <({String label, bool isNumeric})>[
       (label: 'Produk', isNumeric: false),
-      (label: 'Qty Terjual', isNumeric: true),
+      (label: 'Jumlah Terjual', isNumeric: true),
       (label: 'Omzet', isNumeric: true),
     ];
 

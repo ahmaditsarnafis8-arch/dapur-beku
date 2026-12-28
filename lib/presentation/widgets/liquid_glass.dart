@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_text.dart';
-import '../../state/blizzard_controller.dart';
 
 /// Matriks saturasi untuk filter kaca (meniru `backdrop-filter: saturate()`).
 List<double> saturationMatrix(double s) {
@@ -43,30 +42,6 @@ ColorFilter logoMonoFilter({required bool onDark}) {
   ]);
 }
 
-/// Menyediakan [BlizzardController] + animasi badai bersama ke seluruh subtree.
-class BlizzardScope extends InheritedNotifier<BlizzardController> {
-  const BlizzardScope({
-    super.key,
-    required this.config,
-    this.animation,
-    required super.child,
-  }) : super(notifier: config);
-
-  final BlizzardController config;
-  final Animation<double>? animation;
-
-  static BlizzardScope? maybeOf(BuildContext context) {
-    return context.dependOnInheritedWidgetOfExactType<BlizzardScope>();
-  }
-
-  @override
-  bool updateShouldNotify(covariant BlizzardScope oldWidget) {
-    return oldWidget.config != config ||
-        oldWidget.animation != animation ||
-        super.updateShouldNotify(oldWidget);
-  }
-}
-
 double _hash(int i, double salt) {
   final v = math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
   return v - v.floorToDouble();
@@ -99,14 +74,13 @@ void _drawEllipticalRadial(
   canvas.restore();
 }
 
-/// Latar langit badai salju di belakang kaca cair.
-class _BlizzardStage extends StatelessWidget {
-  const _BlizzardStage({required this.isDark});
-
-  final bool isDark;
+/// Latar gradien statis di belakang seluruh panel kaca cair.
+class GlassBackdrop extends StatelessWidget {
+  const GlassBackdrop({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (isDark) {
       return const Stack(
         fit: StackFit.expand,
@@ -185,268 +159,11 @@ class _BlizzardStage extends StatelessWidget {
   }
 }
 
-class _SnowflakeSeed {
-  const _SnowflakeSeed({
-    required this.x,
-    required this.y,
-    required this.size,
-    required this.blur,
-    required this.alpha,
-    required this.speed,
-    required this.phase,
-    required this.sway,
-    required this.swayAmp,
-  });
-
-  final double x;
-  final double y;
-  final double size;
-  final double blur;
-  final double alpha;
-  final double speed;
-  final double phase;
-  final double sway;
-  final double swayAmp;
-}
-
-class _SnowStreakSeed {
-  const _SnowStreakSeed({
-    required this.y,
-    required this.length,
-    required this.thickness,
-    required this.alpha,
-    required this.speed,
-    required this.phase,
-  });
-
-  final double y;
-  final double length;
-  final double thickness;
-  final double alpha;
-  final double speed;
-  final double phase;
-}
-
-/// Lapisan partikel badai salju penuh layar (flake + wind streak) yang
-/// mengambang di belakang seluruh panel kaca cair.
-class BlizzardBackdrop extends StatefulWidget {
-  const BlizzardBackdrop({super.key, this.config, this.animation});
-
-  final BlizzardController? config;
-  final Animation<double>? animation;
-
-  @override
-  State<BlizzardBackdrop> createState() => _BlizzardBackdropState();
-}
-
-class _BlizzardBackdropState extends State<BlizzardBackdrop>
-    with SingleTickerProviderStateMixin {
-  AnimationController? _internal;
-  BlizzardController? _ownConfig;
-  int _seedFlakes = -1;
-  int _seedStreaks = -1;
-  List<_SnowflakeSeed> _flakes = const [];
-  List<_SnowStreakSeed> _streaks = const [];
-
-  Animation<double> get _animation => widget.animation ?? _internal!;
-  BlizzardController get _config =>
-      widget.config ?? (_ownConfig ??= BlizzardController());
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.animation == null) {
-      _internal = AnimationController(
-        vsync: this,
-        duration: const Duration(seconds: 16),
-      );
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final ctrl = _internal;
-    if (ctrl == null) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      ctrl.stop();
-      ctrl.value = 0.32;
-    } else if (!ctrl.isAnimating) {
-      ctrl.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _internal?.dispose();
-    _ownConfig?.dispose();
-    super.dispose();
-  }
-
-  void _ensureSeeds(BlizzardController config) {
-    final flakeCount = config.flakes ? config.density.flakeCount : 0;
-    final streakCount = config.streaks ? config.density.streakCount : 0;
-    if (flakeCount != _seedFlakes) {
-      _seedFlakes = flakeCount;
-      final rng = math.Random(1337);
-      _flakes = List<_SnowflakeSeed>.generate(flakeCount, (_) {
-        return _SnowflakeSeed(
-          x: rng.nextDouble(),
-          y: rng.nextDouble(),
-          size: 1.6 + rng.nextDouble() * 3.6,
-          blur: rng.nextDouble() * 1.5,
-          alpha: 0.35 + rng.nextDouble() * 0.55,
-          speed: 3.6 + rng.nextDouble() * 5.4,
-          phase: rng.nextDouble(),
-          sway: rng.nextDouble() * math.pi * 2,
-          swayAmp: 6 + rng.nextDouble() * 16,
-        );
-      }, growable: false);
-    }
-    if (streakCount != _seedStreaks) {
-      _seedStreaks = streakCount;
-      final rng = math.Random(4242);
-      _streaks = List<_SnowStreakSeed>.generate(streakCount, (_) {
-        return _SnowStreakSeed(
-          y: rng.nextDouble(),
-          length: 50 + rng.nextDouble() * 90,
-          thickness: 1.2 + rng.nextDouble() * 1.6,
-          alpha: 0.32 + rng.nextDouble() * 0.5,
-          speed: 9 + rng.nextDouble() * 6,
-          phase: rng.nextDouble(),
-        );
-      }, growable: false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final config = _config;
-    _ensureSeeds(config);
-    return IgnorePointer(
-      child: RepaintBoundary(
-        child: ListenableBuilder(
-          listenable: config,
-          builder: (context, _) {
-            if (!config.blizzard) {
-              return _BlizzardStage(isDark: isDark);
-            }
-            return AnimatedBuilder(
-              animation: _animation,
-              builder: (context, _) {
-                return CustomPaint(
-                  foregroundPainter: _BlizzardPainter(
-                    progress: _animation.value,
-                    flakes: _flakes,
-                    streaks: _streaks,
-                    isDark: isDark,
-                    palette: context.palette,
-                  ),
-                  child: _BlizzardStage(isDark: isDark),
-                );
-              },
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _BlizzardPainter extends CustomPainter {
-  _BlizzardPainter({
-    required this.progress,
-    required this.flakes,
-    required this.streaks,
-    required this.isDark,
-    required this.palette,
-  });
-
-  final double progress;
-  final List<_SnowflakeSeed> flakes;
-  final List<_SnowStreakSeed> streaks;
-  final bool isDark;
-  final AppPalette palette;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final rect = Offset.zero & size;
-
-    // Napas badai: glow kutub yang menguat-mengecil perlahan.
-    final pulse = 0.5 + 0.5 * math.sin(progress * math.pi * 2);
-    final glowAlpha = (isDark ? 0.10 : 0.16) + 0.05 * pulse;
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(-0.35, -0.5),
-        radius: 1.15,
-        colors: [
-          (isDark ? const Color(0xFFB9E3FF) : Colors.white).withValues(
-            alpha: glowAlpha,
-          ),
-          Colors.transparent,
-        ],
-      ).createShader(rect);
-    canvas.drawRect(rect, glowPaint);
-
-    final flakeFade = isDark ? 0.85 : 0.7;
-    for (final f in flakes) {
-      final p = (progress * f.speed + f.phase) % 1.0;
-      final dx =
-          (f.x + 0.14 - p * 0.34) * size.width +
-          math.sin(p * math.pi * 2 + f.sway) * f.swayAmp;
-      final dy = (-0.14 + p * 1.3) * size.height;
-      final paint = Paint()
-        ..color = Colors.white.withValues(alpha: f.alpha * flakeFade);
-      if (f.blur > 0.15) {
-        paint.maskFilter = MaskFilter.blur(BlurStyle.normal, f.blur);
-      }
-      canvas.drawCircle(Offset(dx, dy), f.size, paint);
-    }
-
-    for (final s in streaks) {
-      final p = (progress * s.speed + s.phase) % 1.0;
-      final x = (1.18 - p * 1.48) * size.width;
-      final y = (s.y - 0.08 + p * 0.16) * size.height;
-      final len = s.length;
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(-0.24);
-      final paint = Paint()
-        ..shader = LinearGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.0),
-            Colors.white.withValues(alpha: s.alpha * (isDark ? 0.82 : 0.62)),
-            Colors.white.withValues(alpha: 0.0),
-          ],
-        ).createShader(Rect.fromLTWH(-len / 2, -1, len, 2));
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(-len / 2, -s.thickness / 2, len, s.thickness),
-          Radius.circular(s.thickness),
-        ),
-        paint,
-      );
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _BlizzardPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.flakes != flakes ||
-        oldDelegate.streaks != streaks ||
-        oldDelegate.isDark != isDark ||
-        oldDelegate.palette != palette;
-  }
-}
-
 /// Gaya kaca cair: `ice` untuk panel konten, `storm` untuk header gelap.
 enum LiquidGlassTone { ice, storm }
 
 /// Permukaan liquid glass dengan backdrop blur + saturasi, isi gradient kaca,
-/// sheen diagonal, fresnel rim, embun beku, dan salju lembut di dalam kaca.
+/// sheen diagonal, fresnel rim, dan embun beku di tepi kaca.
 class LiquidGlass extends StatelessWidget {
   const LiquidGlass({
     super.key,
@@ -460,10 +177,6 @@ class LiquidGlass extends StatelessWidget {
     this.tone = LiquidGlassTone.ice,
     this.fillColors,
     this.borderColor,
-    this.snowAnimation,
-    this.snowDensity = BlizzardDensity.storm,
-    this.snowEnabled = false,
-    this.animateSnow = false,
   });
 
   final Widget child;
@@ -476,17 +189,12 @@ class LiquidGlass extends StatelessWidget {
   final LiquidGlassTone tone;
   final List<Color>? fillColors;
   final Color? borderColor;
-  final Animation<double>? snowAnimation;
-  final BlizzardDensity snowDensity;
-  final bool snowEnabled;
-  final bool animateSnow;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final resolved = borderRadius.resolve(Directionality.of(context));
-    final snow = snowEnabled && snowAnimation != null;
 
     final body = Stack(
       fit: StackFit.passthrough,
@@ -507,31 +215,6 @@ class LiquidGlass extends StatelessWidget {
             ),
           ),
         ),
-        if (snow)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: animateSnow
-                    ? AnimatedBuilder(
-                        animation: snowAnimation!,
-                        builder: (context, _) => CustomPaint(
-                          painter: _GlassSnowPainter(
-                            progress: snowAnimation!.value,
-                            density: snowDensity,
-                            isDark: isDark,
-                          ),
-                        ),
-                      )
-                    : CustomPaint(
-                        painter: _GlassSnowPainter(
-                          progress: 0.37,
-                          density: snowDensity,
-                          isDark: isDark,
-                        ),
-                      ),
-              ),
-            ),
-          ),
         Padding(padding: padding, child: child),
         Positioned.fill(
           child: IgnorePointer(
@@ -799,51 +482,6 @@ class _GlassRimPainter extends CustomPainter {
   }
 }
 
-class _GlassSnowPainter extends CustomPainter {
-  _GlassSnowPainter({
-    required this.progress,
-    required this.density,
-    required this.isDark,
-  });
-
-  final double progress;
-  final BlizzardDensity density;
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final count = math.max(4, density.flakeCount ~/ 4);
-    for (var i = 0; i < count; i++) {
-      final phase = _hash(i, 41.3);
-      final speed = 1.4 + _hash(i, 43.7) * 2.2;
-      final radius = 1.1 + _hash(i, 45.1) * 2.6;
-      final alpha = 0.14 + _hash(i, 47.9) * 0.26;
-      final blur = _hash(i, 49.3) * 1.2;
-      final x0 = _hash(i, 51.7);
-      final sway = _hash(i, 53.1) * math.pi * 2;
-      final p = (progress * speed + phase) % 1.0;
-      final dx =
-          (x0 + 0.08 - p * 0.22) * size.width +
-          math.sin(p * math.pi * 2 + sway) * 10;
-      final dy = (-0.1 + p * 1.2) * size.height;
-      final paint = Paint()
-        ..color = Colors.white.withValues(alpha: alpha * (isDark ? 0.9 : 0.7));
-      if (blur > 0.2) {
-        paint.maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
-      }
-      canvas.drawCircle(Offset(dx, dy), radius, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _GlassSnowPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.density != density ||
-        oldDelegate.isDark != isDark;
-  }
-}
-
 /// Varian permukaan tombol snowstorm liquid glass.
 enum SnowstormVariant { filled, tonal, outlined, text, icon, chip, chipSelected }
 
@@ -859,11 +497,9 @@ double _variantStrength(SnowstormVariant variant) {
   };
 }
 
-bool _variantHasSnow(SnowstormVariant variant) => variant != SnowstormVariant.icon;
-
 /// Permukaan animasi tombol ala "Snowstorm Liquid Glass Button":
-/// sheen mengikuti pointer, timbunan kaca gelap saat aktif, frost rim,
-/// badai salju mini di dalam tombol, spark berputar di tepi, dan scale saat ditekan.
+/// sheen mengikuti pointer, timbunan kaca gelap saat aktif, frost rim, dan
+/// scale saat ditekan.
 ///
 /// Dipakai sebagai `ButtonStyle.backgroundBuilder` agar semua tombol Material
 /// (Filled, Tonal, Outlined, Text, Icon, Segmented) mendapat animasi yang sama.
@@ -890,9 +526,8 @@ class SnowstormButtonSurface extends StatefulWidget {
 }
 
 class _SnowstormButtonSurfaceState extends State<SnowstormButtonSurface>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late final AnimationController _activeController;
-  AnimationController? _snowController;
   final ValueNotifier<Offset> _pointer = ValueNotifier(
     const Offset(0.5, 0.3),
   );
@@ -914,13 +549,7 @@ class _SnowstormButtonSurfaceState extends State<SnowstormButtonSurface>
       vsync: this,
       duration: const Duration(milliseconds: 350),
       value: _wantActive ? 1.0 : 0.0,
-    )..addStatusListener(_onActiveStatus);
-    if (_wantActive) {
-      _snowController = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 2600),
-      )..repeat();
-    }
+    );
   }
 
   @override
@@ -928,7 +557,6 @@ class _SnowstormButtonSurfaceState extends State<SnowstormButtonSurface>
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       _activeController.value = _wantActive ? 1.0 : 0.0;
-      _stopSnow();
     }
   }
 
@@ -948,28 +576,6 @@ class _SnowstormButtonSurfaceState extends State<SnowstormButtonSurface>
         _activeController.reverse();
       }
     }
-    _syncSnow();
-  }
-
-  void _onActiveStatus(AnimationStatus status) {
-    if (status == AnimationStatus.dismissed && !_wantActive) {
-      _stopSnow();
-    }
-  }
-
-  void _syncSnow() {
-    if (!_wantActive || !_variantHasSnow(widget.variant)) return;
-    if (MediaQuery.disableAnimationsOf(context)) return;
-    final ctrl = _snowController ??= AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2600),
-    );
-    if (!ctrl.isAnimating) ctrl.repeat();
-  }
-
-  void _stopSnow() {
-    final ctrl = _snowController;
-    if (ctrl != null && ctrl.isAnimating) ctrl.stop();
   }
 
   void _updatePointer(Offset local) {
@@ -982,9 +588,7 @@ class _SnowstormButtonSurfaceState extends State<SnowstormButtonSurface>
 
   @override
   void dispose() {
-    _activeController.removeStatusListener(_onActiveStatus);
     _activeController.dispose();
-    _snowController?.dispose();
     _pointer.dispose();
     super.dispose();
   }
@@ -1002,7 +606,6 @@ class _SnowstormButtonSurfaceState extends State<SnowstormButtonSurface>
     final listenables = <Listenable>[
       _activeController,
       _pointer,
-      if (_snowController != null) _snowController!,
     ];
 
     return MouseRegion(
@@ -1023,7 +626,6 @@ class _SnowstormButtonSurfaceState extends State<SnowstormButtonSurface>
             animation: Listenable.merge(listenables),
             builder: (context, child) {
               final active = _activeController.value;
-              final snowPhase = _snowController?.value ?? 0.0;
               final pointer = _pointer.value;
               return Stack(
                 fit: StackFit.passthrough,
@@ -1036,7 +638,6 @@ class _SnowstormButtonSurfaceState extends State<SnowstormButtonSurface>
                           active: active,
                           pressed: pressed || _pressed,
                           pointer: pointer,
-                          snowPhase: snowPhase,
                           palette: palette,
                           isDark: isDark,
                           borderRadius: resolved,
@@ -1053,7 +654,6 @@ class _SnowstormButtonSurfaceState extends State<SnowstormButtonSurface>
                         painter: _SnowstormOverlayPainter(
                           variant: widget.variant,
                           active: active,
-                          snowPhase: snowPhase,
                           palette: palette,
                           isDark: isDark,
                           borderRadius: resolved,
@@ -1078,7 +678,6 @@ class _SnowstormFillPainter extends CustomPainter {
     required this.active,
     required this.pressed,
     required this.pointer,
-    required this.snowPhase,
     required this.palette,
     required this.isDark,
     required this.borderRadius,
@@ -1090,7 +689,6 @@ class _SnowstormFillPainter extends CustomPainter {
   final double active;
   final bool pressed;
   final Offset pointer;
-  final double snowPhase;
   final AppPalette palette;
   final bool isDark;
   final BorderRadius borderRadius;
@@ -1182,21 +780,6 @@ class _SnowstormFillPainter extends CustomPainter {
       ).createShader(rect);
     canvas.drawRect(rect, band);
 
-    // Kabut salju yang bergerak perlahan di dalam kaca.
-    final mist = Paint()
-      ..shader = RadialGradient(
-        center: Alignment(
-          -0.55 + 0.3 * math.sin(snowPhase * math.pi * 2),
-          0.15,
-        ),
-        radius: 0.85,
-        colors: [
-          const Color(0xFFDDF4FF).withValues(alpha: 0.2 * t * strength),
-          Colors.transparent,
-        ],
-      ).createShader(rect);
-    canvas.drawRect(rect, mist);
-
     // Frost rim: tepi kaca membeku saat aktif.
     _drawEllipticalRadial(
       canvas,
@@ -1210,84 +793,7 @@ class _SnowstormFillPainter extends CustomPainter {
       const [0.0, 0.62, 0.86, 1.0],
     );
 
-    _paintButtonBlizzard(canvas, size, rect, t, strength);
     canvas.restore();
-  }
-
-  void _paintButtonBlizzard(
-    Canvas canvas,
-    Size size,
-    Rect rect,
-    double t,
-    double strength,
-  ) {
-    final maxDots = switch (variant) {
-      SnowstormVariant.filled ||
-      SnowstormVariant.chipSelected => 18,
-      SnowstormVariant.tonal ||
-      SnowstormVariant.outlined => 14,
-      SnowstormVariant.chip => 10,
-      SnowstormVariant.text => 7,
-      SnowstormVariant.icon => 0,
-    };
-    if (maxDots <= 0) return;
-
-    final area = size.width * size.height;
-    final dots = math.min(
-      maxDots,
-      math.max(4, (area / 2400).round()),
-    );
-    final alphaBase = (0.50 + 0.4 * t) * strength;
-    final progress = snowPhase <= 0 ? 0.4 : snowPhase;
-
-    for (var i = 0; i < dots; i++) {
-      final speed = 1.5 + _hash(i, 1.3) * 2.3;
-      final phase = _hash(i, 2.7);
-      final p = (progress * speed + phase) % 1.0;
-      final x =
-          (0.08 + _hash(i, 4.1) * 1.16 - p * 1.22) * size.width;
-      final y =
-          (-0.16 + _hash(i, 5.9) * 0.5 + p * 0.86) * size.height;
-      final radius = (0.9 + _hash(i, 7.3) * 1.7) * (0.7 + 0.3 * strength);
-      final paint = Paint()
-        ..color = Colors.white.withValues(
-          alpha: alphaBase * (0.35 + _hash(i, 8.7) * 0.6),
-        );
-      if (radius > 1.8) {
-        paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.9);
-      }
-      canvas.drawCircle(Offset(x, y), radius, paint);
-    }
-
-    final streakCount = math.min(5, math.max(1, (dots / 4).round()));
-    for (var i = 0; i < streakCount; i++) {
-      final speed = 2.4 + _hash(i, 3.3) * 2.0;
-      final p = (_hash(i, 6.1) + progress * speed) % 1.0;
-      final x = (1.28 - p * 1.72) * size.width;
-      final y =
-          (-0.1 + _hash(i, 9.7) + p * 0.35) * size.height;
-      final len = (0.2 + _hash(i, 11.3) * 0.28) * size.width;
-      final thick = 0.9 + _hash(i, 12.9) * 0.9;
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(-0.22);
-      final paint = Paint()
-        ..shader = LinearGradient(
-          colors: [
-            Colors.transparent,
-            Colors.white.withValues(alpha: 0.7 * alphaBase),
-            Colors.transparent,
-          ],
-        ).createShader(Rect.fromLTWH(-len / 2, -thick, len, thick * 2));
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(-len / 2, -thick / 2, len, thick),
-          Radius.circular(thick),
-        ),
-        paint,
-      );
-      canvas.restore();
-    }
   }
 
   @override
@@ -1296,7 +802,6 @@ class _SnowstormFillPainter extends CustomPainter {
         oldDelegate.active != active ||
         oldDelegate.pressed != pressed ||
         oldDelegate.pointer != pointer ||
-        oldDelegate.snowPhase != snowPhase ||
         oldDelegate.palette != palette ||
         oldDelegate.isDark != isDark ||
         oldDelegate.borderRadius != borderRadius ||
@@ -1309,7 +814,6 @@ class _SnowstormOverlayPainter extends CustomPainter {
   _SnowstormOverlayPainter({
     required this.variant,
     required this.active,
-    required this.snowPhase,
     required this.palette,
     required this.isDark,
     required this.borderRadius,
@@ -1317,7 +821,6 @@ class _SnowstormOverlayPainter extends CustomPainter {
 
   final SnowstormVariant variant;
   final double active;
-  final double snowPhase;
   final AppPalette palette;
   final bool isDark;
   final BorderRadius borderRadius;
@@ -1392,32 +895,6 @@ class _SnowstormOverlayPainter extends CustomPainter {
           tickPaint,
         );
       }
-
-      // Spark berputar di sepanjang rim (referensi `.spark`).
-      final phase = snowPhase <= 0 ? 0.3 : snowPhase;
-      final path = Path()..addRRect(rrect.deflate(1.8));
-      for (final metric in path.computeMetrics()) {
-        final total = metric.length;
-        if (total <= 0) continue;
-        final head = (phase * total) % total;
-        final tangent = metric.getTangentForOffset(head);
-        if (tangent == null) continue;
-        final pos = tangent.position;
-        final vec = tangent.vector;
-        final glintPaint = Paint()
-          ..color = Colors.white.withValues(alpha: 0.85 * t * strength)
-          ..strokeWidth = 1.8
-          ..strokeCap = StrokeCap.round
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.4);
-        canvas.drawLine(pos - vec * 16, pos + vec * 16, glintPaint);
-        canvas.drawCircle(
-          pos,
-          2.0,
-          Paint()
-            ..color = Colors.white.withValues(alpha: 0.9 * t * strength)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
-        );
-      }
     }
     canvas.restore();
   }
@@ -1426,7 +903,6 @@ class _SnowstormOverlayPainter extends CustomPainter {
   bool shouldRepaint(covariant _SnowstormOverlayPainter oldDelegate) {
     return oldDelegate.variant != variant ||
         oldDelegate.active != active ||
-        oldDelegate.snowPhase != snowPhase ||
         oldDelegate.palette != palette ||
         oldDelegate.isDark != isDark ||
         oldDelegate.borderRadius != borderRadius;

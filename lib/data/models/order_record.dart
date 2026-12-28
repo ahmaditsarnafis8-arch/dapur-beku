@@ -8,7 +8,7 @@ enum PaymentMethod {
   };
 
   String get label => switch (this) {
-    PaymentMethod.cash => 'Cash',
+    PaymentMethod.cash => 'Tunai',
     PaymentMethod.transfer => 'Transfer',
   };
 

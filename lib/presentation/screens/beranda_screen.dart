@@ -76,7 +76,7 @@ class BerandaScreen extends StatelessWidget {
                       children: [
                         _SectionHeader(
                           title: 'Perlu Konfirmasi Bayar (${approvals.length})',
-                          actionLabel: 'Lihat Order',
+                          actionLabel: 'Lihat Pesanan',
                           onAction: () => onNavigateTab(3),
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -149,7 +149,7 @@ class BerandaScreen extends StatelessWidget {
                           icon: Icons.local_shipping_outlined,
                           title: 'Belum ada pengiriman hari ini',
                           subtitle:
-                              'Order dengan jadwal hari ini akan tampil di sini.',
+                              'Pesanan dengan jadwal hari ini akan tampil di sini.',
                         )
                       else
                         for (final order in deliveries.take(3)) ...[
@@ -238,7 +238,7 @@ class BerandaScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Jadwal Restock', style: AppText.titleMd(context)),
+                      Text('Jadwal Isi Ulang', style: AppText.titleMd(context)),
                       const SizedBox(height: AppSpacing.md),
                       SurfaceCard(
                         child: Column(
@@ -267,13 +267,13 @@ class BerandaScreen extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Belanja Supplier Utama',
+                                        'Belanja Pemasok Utama',
                                         style: AppText.titleMd(context),
                                       ),
                                       Text(
                                         restocks.isEmpty
                                             ? 'Stok terpantau aman'
-                                            : '${restocks.length} saran restock aktif dari AI',
+                                            : '${restocks.length} saran isi ulang aktif dari AI',
                                         style: AppText.bodyMd(context),
                                       ),
                                     ],
@@ -285,7 +285,7 @@ class BerandaScreen extends StatelessWidget {
                             Text(
                               attention.isEmpty
                                   ? 'Belum ada produk habis atau menipis yang perlu dibeli.'
-                                  : '${attention.length} produk yang habis & menipis sudah masuk catatan restock.',
+                                  : '${attention.length} produk yang habis & menipis sudah masuk catatan isi ulang.',
                               style: AppText.bodyMd(
                                 context,
                                 color: palette.onSurface,
@@ -312,7 +312,7 @@ class BerandaScreen extends StatelessWidget {
                                         palette.onSecondaryContainer,
                                   ),
                                   onPressed: () => onNavigateTab(4),
-                                  child: const Text('Atur Restock'),
+                                  child: const Text('Atur Isi Ulang'),
                                 ),
                               ],
                             ),
@@ -366,7 +366,7 @@ class _SummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _MetricTile(
-                  label: 'Order Masuk',
+                  label: 'Pesanan Masuk',
                   value: '${controller.activeOrders.length}',
                 ),
               ),
