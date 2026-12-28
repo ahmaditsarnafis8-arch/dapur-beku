@@ -9,6 +9,7 @@ import '../../data/models/product.dart';
 import '../../state/app_controller.dart';
 import 'ai_badge_tier.dart';
 import 'centered_dialog.dart';
+import 'liquid_glass.dart';
 
 export 'ai_badge_tier.dart';
 
@@ -177,10 +178,18 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [palette.orbGradientStart, palette.orbGradientEnd],
+                    colors: [palette.headerBg, palette.headerControlBg],
                   ),
-                  border: Border.all(color: palette.orbRing, width: 1.5),
+                  border: Border.all(
+                    color: palette.headerOn.withValues(alpha: 0.42),
+                    width: 1.5,
+                  ),
                   boxShadow: [
+                    BoxShadow(
+                      color: palette.accent.withValues(alpha: 0.42),
+                      blurRadius: 16,
+                      spreadRadius: 1,
+                    ),
                     BoxShadow(
                       color: palette.orbShadow,
                       blurRadius: 12,
@@ -243,9 +252,6 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
       builder: (ctx) {
         final palette = ctx.palette;
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final dialogBg = isDark
-            ? palette.surfaceContainer
-            : palette.surfaceLowest;
         final titleColor = palette.onSurface;
         final mutedColor = palette.onSurfaceVariant;
         final screenHeight = MediaQuery.sizeOf(ctx).height;
@@ -269,13 +275,13 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
                       approval.orderId,
                     );
                     return _AiInsightItem(
-                      title: order?.orderCode ?? 'Order',
+                      title: order?.orderCode ?? 'Pesanan',
                       subtitle:
-                          '${order?.customerName ?? 'Pembeli'} menunggu verifikasi pembayaran.',
+                          '${order?.customerName ?? 'Pembeli'} menunggu verifikasi.',
                     );
                   }(),
               ],
-              actionLabel: 'Cek Order',
+              actionLabel: 'Cek',
               onAction: () {
                 Navigator.pop(ctx);
                 widget.onNavigateTab(3);
@@ -331,12 +337,12 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
               items: [
                 _AiInsightItem(
                   title:
-                      '${widget.controller.toPackCount}/${AppController.maxOverOrderLimit} order sedang dikemas',
+                      '${widget.controller.toPackCount}/${AppController.maxOverOrderLimit} pesanan dikemas',
                   subtitle:
-                      'Antrean melebihi batas maksimal ${AppController.maxOverOrderLimit} order. Pertimbangkan jeda jadwal kirim.',
+                      'Melebihi batas ${AppController.maxOverOrderLimit} pesanan. Pertimbangkan jeda kirim.',
                 ),
               ],
-              actionLabel: 'Lihat Order',
+              actionLabel: 'Lihat',
               onAction: () {
                 Navigator.pop(ctx);
                 widget.onNavigateTab(3);
@@ -387,17 +393,16 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
               icon: Icons.trending_up_rounded,
               color: palette.success,
               badgeBg: palette.successContainer,
-              title: 'Overstock',
+              title: 'Berlebih',
               count: overstock.length,
               items: [
                 for (final p in overstock)
                   _AiInsightItem(
                     title: p.nama,
-                    subtitle:
-                        '${p.readyStock} ${p.satuan} tersedia. Cocok untuk promo bundling WA.',
+                    subtitle: '${p.readyStock} ${p.satuan} tersedia.',
                   ),
               ],
-              actionLabel: 'Buka Stok',
+              actionLabel: 'Lihat',
               onAction: () {
                 Navigator.pop(ctx);
                 widget.onNavigateTab(1);
@@ -409,96 +414,117 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
         final totalCount = widget.controller.aiAlertCount;
 
         return Dialog(
-          backgroundColor: dialogBg,
-          elevation: 8,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.pageMargin,
             vertical: 32,
           ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: 420,
-              maxHeight: screenHeight * 0.72,
+              maxWidth: 400,
+              maxHeight: screenHeight * 0.74,
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Image.asset(
-                          AppInfo.aiLogoAssetPath,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
-                          excludeFromSemantics: true,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x38183A66),
+                    blurRadius: 48,
+                    offset: Offset(0, 20),
+                  ),
+                ],
+              ),
+              child: LiquidGlass(
+                borderRadius: BorderRadius.circular(30),
+                blur: 24,
+                frost: 0.74,
+                sheenAlpha: 0.24,
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Image.asset(
+                            AppInfo.aiLogoAssetPath,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.medium,
+                            excludeFromSemantics: true,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Arahan Agent AI',
-                              style: AppText.titleMd(ctx, color: titleColor),
-                            ),
-                            if (sections.isNotEmpty)
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                               Text(
-                                '$totalCount hal perlu perhatian',
-                                style: AppText.bodyMd(ctx, color: mutedColor),
+                                'Arahan Agent AI',
+                                style: AppText.titleMd(ctx, color: titleColor),
                               ),
+                              if (sections.isNotEmpty)
+                                Text(
+                                  '$totalCount perlu perhatian',
+                                  style: AppText.labelMd(ctx, color: mutedColor),
+                                ),
+                            ],
+                          ),
+                        ),
+                        SnowstormPressable(
+                          onTap: () => Navigator.pop(ctx),
+                          borderRadius: BorderRadius.circular(999),
+                          semanticsLabel: 'Tutup',
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(
+                              Icons.close_rounded,
+                              color: mutedColor,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    if (sections.isEmpty)
+                      LiquidGlass(
+                        borderRadius: BorderRadius.circular(20),
+                        blur: 0,
+                        frost: 0.42,
+                        sheenAlpha: 0.14,
+                        fillOpacity: 0.68,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.xl,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_circle_outline_rounded,
+                              color: palette.success,
+                              size: 32,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'Tidak ada yang perlu dilakukan untuk saat ini.',
+                              style: AppText.bodyMd(ctx, color: titleColor),
+                              textAlign: TextAlign.center,
+                            ),
                           ],
                         ),
+                      )
+                    else
+                      Flexible(
+                        child: _ExpandableSectionsList(sections: sections),
                       ),
-                      IconButton(
-                        tooltip: 'Tutup',
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: Icon(Icons.close_rounded, color: mutedColor),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  if (sections.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.xl,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? palette.surfaceHigh
-                            : palette.surfaceContainer.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                        border: Border.all(color: palette.outlineVariant),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.check_circle_outline_rounded,
-                            color: palette.success,
-                            size: 32,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            'Tidak ada yang perlu dilakukan untuk saat ini.',
-                            style: AppText.bodyMd(ctx, color: titleColor),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    Flexible(child: _ExpandableSectionsList(sections: sections)),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -929,177 +955,188 @@ class _AiSectionCard extends StatelessWidget {
     final animDuration = disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 240);
-    final cardBg = isDark
-        ? palette.surfaceHigh
-        : palette.surfaceContainer.withValues(alpha: 0.62);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: expanded
-              ? section.color.withValues(alpha: 0.35)
-              : palette.outlineVariant,
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onToggle,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: section.badgeBg,
-                          shape: BoxShape.circle,
+    return LiquidGlass(
+      borderRadius: BorderRadius.circular(20),
+      blur: 0,
+      frost: 0.42,
+      sheenAlpha: 0.14,
+      fillOpacity: isDark ? 0.62 : 0.72,
+      borderColor: expanded
+          ? section.color.withValues(alpha: 0.42)
+          : Colors.white.withValues(alpha: isDark ? 0.22 : 0.76),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onToggle,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: section.badgeBg,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.65),
+                          width: 1,
                         ),
-                        child: Icon(
-                          section.icon,
+                      ),
+                      child: Icon(
+                        section.icon,
+                        color: section.color,
+                        size: 18,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        section.title,
+                        style: AppText.labelLg(
+                          context,
+                          color: palette.onSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 24),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: section.badgeBg,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.65),
+                          width: 1,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '${section.count}',
+                        style: AppText.monoMd(
+                          context,
                           color: section.color,
-                          size: 18,
+                          size: 12,
+                          weight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Text(
-                          section.title,
-                          style: AppText.labelLg(
-                            context,
-                            color: palette.onSurface,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                    ),
+                    const SizedBox(width: 6),
+                    AnimatedRotation(
+                      turns: expanded ? 0.5 : 0.0,
+                      duration: animDuration,
+                      curve: Curves.easeOutCubic,
+                      child: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: palette.onSurfaceVariant,
+                        size: 22,
                       ),
-                      Container(
-                        constraints: const BoxConstraints(minWidth: 24),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: section.badgeBg,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '${section.count}',
-                          style: AppText.monoMd(
-                            context,
-                            color: section.color,
-                            size: 12,
-                            weight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      AnimatedRotation(
-                        turns: expanded ? 0.5 : 0.0,
-                        duration: animDuration,
-                        curve: Curves.easeOutCubic,
-                        child: Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: palette.onSurfaceVariant,
-                          size: 22,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            AnimatedSize(
-              duration: animDuration,
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: expanded
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md,
-                        0,
-                        AppSpacing.md,
-                        AppSpacing.md,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Divider(height: 1),
-                          const SizedBox(height: AppSpacing.sm),
-                          for (var i = 0; i < section.items.length; i++) ...[
-                            if (i > 0) const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? palette.surfaceContainer
-                                    : palette.surfaceLowest,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.sm,
-                                ),
-                                border: Border.all(
-                                  color: section.items[i].isCritical
-                                      ? palette.error.withValues(alpha: 0.3)
-                                      : palette.outlineVariant,
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    section.items[i].title,
-                                    style: AppText.labelMd(
-                                      context,
-                                      color: section.items[i].isCritical
-                                          ? palette.error
-                                          : palette.onSurface,
-                                    ),
+          ),
+          AnimatedSize(
+            duration: animDuration,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: expanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      0,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Divider(
+                          height: 1,
+                          color: palette.outlineVariant.withValues(alpha: 0.6),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        for (var i = 0; i < section.items.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 6),
+                          LiquidGlass(
+                            borderRadius: BorderRadius.circular(14),
+                            blur: 0,
+                            frost: 0.3,
+                            sheenAlpha: 0.08,
+                            fillOpacity: isDark ? 0.5 : 0.72,
+                            borderColor: section.items[i].isCritical
+                                ? palette.error.withValues(alpha: 0.38)
+                                : Colors.white.withValues(
+                                    alpha: isDark ? 0.16 : 0.78,
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    section.items[i].subtitle,
-                                    style: AppText.bodyMd(
-                                      context,
-                                      color: palette.onSurfaceVariant,
-                                    ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  section.items[i].title,
+                                  style: AppText.labelMd(
+                                    context,
+                                    color: section.items[i].isCritical
+                                        ? palette.error
+                                        : palette.onSurface,
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  section.items[i].subtitle,
+                                  style: AppText.bodyMd(
+                                    context,
+                                    color: palette.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                          const SizedBox(height: AppSpacing.sm),
-                          FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: palette.primary,
-                              foregroundColor: palette.onPrimary,
-                              minimumSize: const Size(0, 38),
-                            ),
-                            onPressed: section.onAction,
-                            child: Text(section.actionLabel),
                           ),
                         ],
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        SnowstormPressable(
+                          onTap: section.onAction,
+                          variant: SnowstormVariant.chipSelected,
+                          baseFill: [palette.primary, palette.primaryContainer],
+                          baseBorder: Colors.white.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(999),
+                          semanticsLabel: section.actionLabel,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Center(
+                              child: Text(
+                                section.actionLabel,
+                                style: AppText.labelLg(
+                                  context,
+                                  color: palette.onPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }

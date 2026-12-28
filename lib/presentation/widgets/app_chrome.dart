@@ -10,6 +10,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import 'about_sheet.dart';
+import 'liquid_glass.dart';
 import 'notification_center_sheet.dart';
 
 export 'floating_glass_nav.dart';
@@ -84,13 +85,14 @@ class _FrostHeaderState extends State<FrostHeader> {
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
       ),
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: palette.headerBg,
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(AppRadius.xl),
-          ),
+      child: LiquidGlass(
+        tone: LiquidGlassTone.storm,
+        blur: 0,
+        frost: 0.45,
+        sheenAlpha: 0.18,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(30),
+          bottom: Radius.circular(AppRadius.xl + 4),
         ),
         padding: EdgeInsets.fromLTRB(
           AppSpacing.pageMargin,
@@ -293,34 +295,72 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final (bg, fg) = switch (tone) {
-      BadgeTone.error => (palette.errorContainer, palette.onErrorContainer),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final (dotColor, textColor) = switch (tone) {
+      BadgeTone.error => (
+        palette.error,
+        isDark ? palette.error : palette.onErrorContainer,
+      ),
       BadgeTone.warning => (
-        palette.warningContainer,
-        palette.onWarningContainer,
+        palette.warning,
+        isDark ? palette.warning : palette.onWarningContainer,
       ),
       BadgeTone.success => (
-        palette.successContainer,
-        palette.onSuccessContainer,
+        palette.success,
+        isDark ? palette.success : palette.onSuccessContainer,
       ),
       BadgeTone.info => (
-        palette.secondaryContainer,
-        palette.onSecondaryContainer,
+        const Color(0xFF1D9BF0),
+        isDark ? palette.onSurface : const Color(0xFF0B5CAB),
       ),
     };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: bg,
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.14)
+            : Colors.white.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.22)
+              : Colors.white.withValues(alpha: 0.9),
+          width: 1,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14183A66),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: fg),
-          const SizedBox(width: 4),
-          Text(label, style: AppText.labelMd(context, color: fg)),
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: dotColor,
+              boxShadow: [
+                BoxShadow(
+                  color: dotColor.withValues(alpha: 0.65),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: AppText.labelMd(context, color: textColor).copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
         ],
       ),
     );
@@ -341,20 +381,20 @@ class SurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.surfaceLowest,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: palette.outlineVariant),
-      ),
+    return LiquidGlass(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      blur: 0,
+      frost: 0.3,
+      sheenAlpha: 0.1,
+      fillOpacity: 0.82,
+      padding: padding,
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,
-          child: Padding(padding: padding, child: child),
+          child: child,
         ),
       ),
     );

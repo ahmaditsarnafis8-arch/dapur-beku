@@ -7,13 +7,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ThemeController', () {
-    test('default awal adalah ThemeMode.system', () async {
+    test('default awal adalah ThemeMode.light', () async {
       SharedPreferences.setMockInitialValues({});
       final controller = ThemeController();
-      expect(controller.mode, ThemeMode.system);
+      expect(controller.mode, ThemeMode.light);
 
       await controller.load();
-      expect(controller.mode, ThemeMode.system);
+      expect(controller.mode, ThemeMode.light);
     });
 
     test('setMode(dark) tersimpan dan dibaca oleh instance baru', () async {
@@ -31,13 +31,13 @@ void main() {
       expect(reader.mode, ThemeMode.dark);
     });
 
-    test('nilai rusak atau tidak dikenal diperlakukan sebagai system', () async {
+    test('nilai rusak atau tidak dikenal diperlakukan sebagai light', () async {
       SharedPreferences.setMockInitialValues({
         ThemeController.storageKey: 'sepia_invalid',
       });
       final controller = ThemeController();
       await controller.load();
-      expect(controller.mode, ThemeMode.system);
+      expect(controller.mode, ThemeMode.light);
     });
 
     test('notifyListeners terpanggil hanya saat nilai berubah', () async {
@@ -46,19 +46,19 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      await controller.setMode(ThemeMode.system);
+      await controller.setMode(ThemeMode.light);
       expect(notifications, 0);
 
-      await controller.setMode(ThemeMode.light);
+      await controller.setMode(ThemeMode.dark);
       expect(notifications, 1);
-      expect(controller.mode, ThemeMode.light);
-
-      await controller.setMode(ThemeMode.light);
-      expect(notifications, 1);
+      expect(controller.mode, ThemeMode.dark);
 
       await controller.setMode(ThemeMode.dark);
+      expect(notifications, 1);
+
+      await controller.setMode(ThemeMode.system);
       expect(notifications, 2);
-      expect(controller.mode, ThemeMode.dark);
+      expect(controller.mode, ThemeMode.system);
     });
   });
 }

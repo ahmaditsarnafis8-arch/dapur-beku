@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Mengelola preferensi tema (Sistem, Terang, Gelap) secara lokal di perangkat.
+/// Mengelola preferensi tema (default Terang).
 class ThemeController extends ChangeNotifier {
   static const String storageKey = 'theme_mode';
 
-  ThemeMode _mode = ThemeMode.system;
+  ThemeMode _mode = ThemeMode.light;
 
   ThemeMode get mode => _mode;
 
@@ -15,7 +15,7 @@ class ThemeController extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _mode = parseThemeMode(prefs.getString(storageKey));
     } catch (_) {
-      _mode = ThemeMode.system;
+      _mode = ThemeMode.light;
     }
     if (_mode != previous) {
       notifyListeners();
@@ -39,7 +39,7 @@ class ThemeController extends ChangeNotifier {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
       'system' => ThemeMode.system,
-      _ => ThemeMode.system,
+      _ => ThemeMode.light,
     };
   }
 

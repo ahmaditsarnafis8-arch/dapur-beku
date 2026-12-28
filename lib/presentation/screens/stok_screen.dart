@@ -10,6 +10,7 @@ import '../../data/models/product.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
 import '../widgets/centered_dialog.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/tab_entrance.dart';
 
 class StokScreen extends StatefulWidget {
@@ -123,25 +124,25 @@ class _StokScreenState extends State<StokScreen> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _FilterChip(
+                        LiquidChip(
                           label: 'Semua (${all.length})',
                           selected: _filter == 'semua',
                           onTap: () => setState(() => _filter = 'semua'),
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        _FilterChip(
+                        LiquidChip(
                           label: 'Habis ($habisCount)',
                           selected: _filter == 'habis',
                           onTap: () => setState(() => _filter = 'habis'),
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        _FilterChip(
+                        LiquidChip(
                           label: 'Menipis ($menipisCount)',
                           selected: _filter == 'menipis',
                           onTap: () => setState(() => _filter = 'menipis'),
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        _FilterChip(
+                        LiquidChip(
                           label: 'Aman ($amanCount)',
                           selected: _filter == 'aman',
                           onTap: () => setState(() => _filter = 'aman'),
@@ -453,39 +454,10 @@ class _AddProductDialogState extends State<_AddProductDialog> {
                     runSpacing: 6,
                     children: [
                       for (final unit in _unitOptions)
-                        InkWell(
-                          borderRadius: BorderRadius.circular(999),
-                          onTap: _saving ? null : () => _selectUnit(unit),
-                          child: AnimatedContainer(
-                            duration: disableAnimations
-                                ? Duration.zero
-                                : const Duration(milliseconds: 160),
-                            curve: Curves.easeOutCubic,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: selectedUnit == unit
-                                  ? palette.primary
-                                  : palette.surfaceContainer,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: selectedUnit == unit
-                                    ? palette.primary
-                                    : palette.outlineVariant,
-                              ),
-                            ),
-                            child: Text(
-                              unit,
-                              style: AppText.labelMd(
-                                context,
-                                color: selectedUnit == unit
-                                    ? palette.onPrimary
-                                    : palette.onSurface,
-                              ),
-                            ),
-                          ),
+                        LiquidChip(
+                          label: unit,
+                          selected: selectedUnit == unit,
+                          onTap: _saving ? () {} : () => _selectUnit(unit),
                         ),
                     ],
                   ),
@@ -1051,42 +1023,6 @@ class _ExtremePriceWarningBox extends StatelessWidget {
   }
 }
 
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? palette.primary : palette.surfaceLowest,
-          borderRadius: BorderRadius.circular(999),
-          border: selected ? null : Border.all(color: palette.outlineVariant),
-        ),
-        child: Text(
-          label,
-          style: AppText.labelMd(
-            context,
-            color: selected ? palette.onPrimary : palette.onSurface,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ProductStockTile extends StatelessWidget {
   const _ProductStockTile({
     required this.product,
@@ -1202,20 +1138,29 @@ class _StepperButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    return Material(
-      color: filled ? palette.secondaryContainer : palette.surfaceLow,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(
-            icon,
-            size: 18,
-            color: filled ? palette.onSecondaryContainer : palette.onSurface,
-          ),
+    return SnowstormPressable(
+      onTap: onTap,
+      variant: filled ? SnowstormVariant.tonal : SnowstormVariant.outlined,
+      borderRadius: const BorderRadius.all(Radius.circular(999)),
+      baseFill: filled
+          ? [
+              palette.secondaryContainer,
+              palette.secondaryContainer.withValues(alpha: 0.72),
+            ]
+          : [
+              palette.surfaceLow.withValues(alpha: 0.88),
+              palette.surfaceLow.withValues(alpha: 0.62),
+            ],
+      baseBorder: filled
+          ? palette.outlineVariant.withValues(alpha: 0.35)
+          : palette.outlineVariant.withValues(alpha: 0.8),
+      child: SizedBox(
+        width: 36,
+        height: 36,
+        child: Icon(
+          icon,
+          size: 18,
+          color: filled ? palette.onSecondaryContainer : palette.onSurface,
         ),
       ),
     );

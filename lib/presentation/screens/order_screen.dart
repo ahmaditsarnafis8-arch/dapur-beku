@@ -8,6 +8,7 @@ import '../../data/models/hitl_approval.dart';
 import '../../data/models/order_record.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/payment_widgets.dart';
 import '../widgets/tab_entrance.dart';
 
@@ -143,25 +144,25 @@ class _OrderScreenState extends State<OrderScreen> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _Chip(
+                        LiquidChip(
                           label: 'Semua (${orders.length})',
                           selected: _filter == 'semua',
                           onTap: () => setState(() => _filter = 'semua'),
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        _Chip(
+                        LiquidChip(
                           label: 'Dikemas ($dikemasCount)',
                           selected: _filter == 'dikemas',
                           onTap: () => setState(() => _filter = 'dikemas'),
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        _Chip(
+                        LiquidChip(
                           label: 'Siap Kirim ($siapCount)',
                           selected: _filter == 'siap',
                           onTap: () => setState(() => _filter = 'siap'),
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        _Chip(
+                        LiquidChip(
                           label: 'Selesai ($selesaiCount)',
                           selected: _filter == 'selesai',
                           onTap: () => setState(() => _filter = 'selesai'),
@@ -205,42 +206,6 @@ class _OrderScreenState extends State<OrderScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? palette.primary : palette.surfaceLowest,
-          borderRadius: BorderRadius.circular(999),
-          border: selected ? null : Border.all(color: palette.outlineVariant),
-        ),
-        child: Text(
-          label,
-          style: AppText.labelMd(
-            context,
-            color: selected ? palette.onPrimary : palette.onSurface,
-          ),
-        ),
       ),
     );
   }

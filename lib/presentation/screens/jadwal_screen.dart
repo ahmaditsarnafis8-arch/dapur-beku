@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/models/order_record.dart';
 import '../../state/app_controller.dart';
 import '../widgets/app_chrome.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/payment_widgets.dart';
 import '../widgets/tab_entrance.dart';
 
@@ -436,18 +437,16 @@ class _SegmentButtonState extends State<_SegmentButton> {
         ? Duration.zero
         : const Duration(milliseconds: 140);
 
-    return Material(
-      color: Colors.transparent,
+    return SnowstormPressable(
+      onTap: widget.onTap,
+      variant: widget.selected
+          ? SnowstormVariant.tonal
+          : SnowstormVariant.text,
       borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        splashColor: palette.primary.withValues(alpha: 0.14),
-        highlightColor: palette.primary.withValues(alpha: 0.08),
-        onHighlightChanged: (v) {
-          if (_highlighted != v) setState(() => _highlighted = v);
-        },
-        onTap: widget.onTap,
-        child: AnimatedScale(
+      onHighlightChanged: (v) {
+        if (_highlighted != v) setState(() => _highlighted = v);
+      },
+      child: AnimatedScale(
           scale: _highlighted && !disableAnimations ? 0.96 : 1.0,
           duration: hlDuration,
           curve: Curves.easeOutCubic,
@@ -528,7 +527,6 @@ class _SegmentButtonState extends State<_SegmentButton> {
             ),
           ),
         ),
-      ),
     );
   }
 }
