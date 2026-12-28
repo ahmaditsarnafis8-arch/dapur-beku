@@ -343,7 +343,6 @@ class _AddProductDialogState extends State<_AddProductDialog> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final selectedUnit = _unitCtrl.text;
 
     return PopScope(
