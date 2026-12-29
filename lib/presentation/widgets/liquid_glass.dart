@@ -22,6 +22,26 @@ List<double> saturationMatrix(double s) {
   ];
 }
 
+/// Menerapkan [saturationMatrix] langsung ke satu warna (alpha tetap).
+Color saturateColor(Color color, double saturation) {
+  if (saturation == 1.0) return color;
+  final m = saturationMatrix(saturation);
+  double channel(int row) =>
+      (color.r * m[row] + color.g * m[row + 1] + color.b * m[row + 2]).clamp(
+        0.0,
+        1.0,
+      );
+  return Color.from(
+    alpha: color.a,
+    red: channel(0),
+    green: channel(5),
+    blue: channel(10),
+  );
+}
+
+/// Saturasi latar di balik kaca, dipakai [LiquidGlass] dan panel tab.
+double glassSaturation({required bool isDark}) => isDark ? 1.35 : 1.6;
+
 /// Filter monokrom untuk logo agar tampil bersih, netral, dan tidak colorful.
 /// Latar gelap memakai perak dingin; latar terang memakai tinta navy lembut.
 ColorFilter logoMonoFilter({required bool onDark}) {
@@ -76,13 +96,19 @@ void _drawEllipticalRadial(
 
 /// Latar gradien statis di belakang seluruh panel kaca cair.
 class GlassBackdrop extends StatelessWidget {
-  const GlassBackdrop({super.key});
+  const GlassBackdrop({super.key, this.saturation = 1.0});
+
+  /// Saturasi warna gradient. Dipakai panel kaca besar supaya hasil akhirnya
+  /// sama dengan `BackdropFilter` tanpa menghitung blur di setiap frame.
+  final double saturation;
+
+  Color _tone(int argb) => saturateColor(Color(argb), saturation);
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (isDark) {
-      return const Stack(
+      return Stack(
         fit: StackFit.expand,
         children: [
           DecoratedBox(
@@ -91,9 +117,9 @@ class GlassBackdrop extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFF0A1B2D),
-                  Color(0xFF123A5E),
-                  Color(0xFF071521),
+                  _tone(0xFF0A1B2D),
+                  _tone(0xFF123A5E),
+                  _tone(0xFF071521),
                 ],
               ),
             ),
@@ -104,18 +130,18 @@ class GlassBackdrop extends StatelessWidget {
                 center: Alignment(0.0, -0.2),
                 radius: 1.0,
                 colors: [
-                  Color(0xCC225C93),
-                  Color(0x66163F66),
-                  Color(0x00122F4D),
+                  _tone(0xCC225C93),
+                  _tone(0x66163F66),
+                  _tone(0x00122F4D),
                 ],
-                stops: [0.0, 0.62, 1.0],
+                stops: const [0.0, 0.62, 1.0],
               ),
             ),
           ),
         ],
       );
     }
-    return const Stack(
+    return Stack(
       fit: StackFit.expand,
       children: [
         DecoratedBox(
@@ -123,7 +149,7 @@ class GlassBackdrop extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF7CB2EC), Color(0xFFA8CFF5), Color(0xFF6FA2E2)],
+              colors: [_tone(0xFF7CB2EC), _tone(0xFFA8CFF5), _tone(0xFF6FA2E2)],
             ),
           ),
         ),
@@ -132,7 +158,7 @@ class GlassBackdrop extends StatelessWidget {
             gradient: RadialGradient(
               center: Alignment(-0.44, -0.44),
               radius: 1.05,
-              colors: [Color(0xB3DAECFF), Color(0x00DAECFF)],
+              colors: [_tone(0xB3DAECFF), _tone(0x00DAECFF)],
             ),
           ),
         ),
@@ -141,7 +167,7 @@ class GlassBackdrop extends StatelessWidget {
             gradient: RadialGradient(
               center: Alignment(0.48, 0.4),
               radius: 0.95,
-              colors: [Color(0x8C4884D2), Color(0x004884D2)],
+              colors: [_tone(0x8C4884D2), _tone(0x004884D2)],
             ),
           ),
         ),
@@ -150,7 +176,7 @@ class GlassBackdrop extends StatelessWidget {
             gradient: RadialGradient(
               center: Alignment(0.0, 0.0),
               radius: 1.1,
-              colors: [Color(0x73A4CCF8), Color(0x00A4CCF8)],
+              colors: [_tone(0x73A4CCF8), _tone(0x00A4CCF8)],
             ),
           ),
         ),
@@ -237,7 +263,7 @@ class LiquidGlass extends StatelessWidget {
       return ClipRRect(borderRadius: resolved, child: body);
     }
     final filter = ui.ImageFilter.compose(
-      outer: ColorFilter.matrix(saturationMatrix(isDark ? 1.35 : 1.6)),
+      outer: ColorFilter.matrix(saturationMatrix(glassSaturation(isDark: isDark))),
       inner: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
     );
     return ClipRRect(
