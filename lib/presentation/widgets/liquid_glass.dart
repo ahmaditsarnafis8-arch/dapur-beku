@@ -398,6 +398,15 @@ class _GlassFillPainter extends CustomPainter {
   }
 }
 
+/// Lebar garis dan bobot alpha yang menyusun profil glow embun beku.
+const List<(double, double)> _frostGlowLayers = [
+  (4.0, 0.089),
+  (8.0, 0.130),
+  (12.0, 0.1145),
+  (16.0, 0.0715),
+  (20.0, 0.050),
+];
+
 class _GlassRimPainter extends CustomPainter {
   _GlassRimPainter({
     required this.borderRadius,
@@ -457,40 +466,55 @@ class _GlassRimPainter extends CustomPainter {
     canvas.drawRRect(rrect.deflate(2.0), innerPaint);
 
     if (frost > 0.01) {
-      // Pita embun beku lembut di sepanjang tepi kaca.
-      final frostGlow = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5.0
-        ..color = Colors.white.withValues(
-          alpha: (isDark ? 0.07 : 0.12) * frost,
-        )
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
       canvas.save();
       canvas.clipRRect(rrect);
-      canvas.drawRRect(rrect.deflate(3.0), frostGlow);
 
-      // Kristal es radial di tepi dalam (referensi frost rim).
-      final ticks = 46;
+      // Pita embun beku lembut di sepanjang tepi kaca. Garis bertumpuk ini
+      // meniru blur sigma 4 pada garis 5 px, tanpa filter blur per kartu.
+      final glowAlpha = (isDark ? 0.07 : 0.12) * frost;
+      final glowRect = rrect.deflate(3.0);
+      for (final (width, weight) in _frostGlowLayers) {
+        canvas.drawRRect(
+          glowRect,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = width
+            ..color = Colors.white.withValues(alpha: glowAlpha * weight),
+        );
+      }
+
+      // Kristal es radial di tepi dalam (referensi frost rim), digambar per
+      // kelompok alpha supaya cukup beberapa kali panggilan gambar.
+      const ticks = 46;
+      const buckets = 4;
       final edgeInset = math.min(2.0, size.shortestSide * 0.1);
+      final points = List.generate(buckets, (_) => <Offset>[]);
       for (var i = 0; i < ticks; i++) {
         final angle =
             (i / ticks) * math.pi * 2 + (_hash(i, 31.7) - 0.5) * 0.07;
-        final ox = size.width / 2 + math.cos(angle) * (size.width / 2 - edgeInset);
-        final oy = size.height / 2 + math.sin(angle) * (size.height / 2 - edgeInset);
+        final dx = math.cos(angle);
+        final dy = math.sin(angle);
+        final ox = size.width / 2 + dx * (size.width / 2 - edgeInset);
+        final oy = size.height / 2 + dy * (size.height / 2 - edgeInset);
         final len =
             (0.035 + _hash(i, 33.1) * 0.055) *
             size.shortestSide *
             (0.5 + frost);
-        final tickPaint = Paint()
-          ..color = Colors.white.withValues(
-            alpha: (0.1 + _hash(i, 35.3) * 0.14) * frost,
-          )
-          ..strokeWidth = 1.0
-          ..strokeCap = StrokeCap.round;
-        canvas.drawLine(
-          Offset(ox, oy),
-          Offset(ox - math.cos(angle) * len, oy - math.sin(angle) * len),
-          tickPaint,
+        final bucket = (_hash(i, 35.3) * buckets).floor().clamp(0, buckets - 1);
+        points[bucket]
+          ..add(Offset(ox, oy))
+          ..add(Offset(ox - dx * len, oy - dy * len));
+      }
+      for (var b = 0; b < buckets; b++) {
+        canvas.drawPoints(
+          ui.PointMode.lines,
+          points[b],
+          Paint()
+            ..color = Colors.white.withValues(
+              alpha: (0.1 + (b + 0.5) / buckets * 0.14) * frost,
+            )
+            ..strokeWidth = 1.0
+            ..strokeCap = StrokeCap.round,
         );
       }
       canvas.restore();
