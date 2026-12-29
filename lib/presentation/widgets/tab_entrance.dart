@@ -128,7 +128,8 @@ class _TabEntranceState extends State<TabEntrance>
     final scopedChild = TabEntranceScope(
       animation: _controller,
       disableAnimations: disableAnimations,
-      child: widget.child,
+      // Animasi berulang di tab tersembunyi (mis. titik countdown) dijeda.
+      child: TickerMode(enabled: widget.isActive, child: widget.child),
     );
 
     if (disableAnimations) {

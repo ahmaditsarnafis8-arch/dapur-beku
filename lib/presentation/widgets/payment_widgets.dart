@@ -272,13 +272,15 @@ class _DeliveryCountdownBadgeState extends State<DeliveryCountdownBadge>
     );
 
     if (_blinkCtrl != null) {
-      dot = AnimatedBuilder(
-        animation: _blinkCtrl!,
-        builder: (context, child) {
-          final eased = Curves.easeInOutSine.transform(_blinkCtrl!.value);
-          return Opacity(opacity: 0.28 + 0.72 * eased, child: child);
-        },
-        child: dot,
+      dot = RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _blinkCtrl!,
+          builder: (context, child) {
+            final eased = Curves.easeInOutSine.transform(_blinkCtrl!.value);
+            return Opacity(opacity: 0.28 + 0.72 * eased, child: child);
+          },
+          child: dot,
+        ),
       );
     }
 

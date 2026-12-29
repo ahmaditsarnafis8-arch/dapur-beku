@@ -175,11 +175,13 @@ class _DraggableAssistiveButtonState extends State<DraggableAssistiveButton> {
                   fallbackX: resolvedX,
                   fallbackY: resolvedY,
                 ),
-                child: AiAssistiveButton(
-                  controller: widget.controller,
-                  onNavigateTab: widget.onNavigateTab,
-                  onNavigateRestock: widget.onNavigateRestock,
-                  onNavigateJadwalKirim: widget.onNavigateJadwalKirim,
+                child: RepaintBoundary(
+                  child: AiAssistiveButton(
+                    controller: widget.controller,
+                    onNavigateTab: widget.onNavigateTab,
+                    onNavigateRestock: widget.onNavigateRestock,
+                    onNavigateJadwalKirim: widget.onNavigateJadwalKirim,
+                  ),
                 ),
               ),
             ),

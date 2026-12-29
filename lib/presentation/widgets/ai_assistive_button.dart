@@ -41,6 +41,30 @@ class FrostBotMark extends StatelessWidget {
   }
 }
 
+/// Denyut halo di belakang orb: hanya lapisan ini yang digambar ulang tiap
+/// frame, tanpa membangun ulang widget lain.
+class _PulsePainter extends CustomPainter {
+  _PulsePainter({required this.animation, required this.color})
+    : super(repaint: animation);
+
+  final Animation<double> animation;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = Curves.easeOut.transform(animation.value);
+    canvas.drawCircle(
+      size.center(Offset.zero),
+      size.shortestSide / 2 * (1.0 + 0.35 * t),
+      Paint()..color = color.withValues(alpha: color.a * (1.0 - t)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PulsePainter oldDelegate) =>
+      oldDelegate.animation != animation || oldDelegate.color != color;
+}
+
 /// Tombol AssistiveTouch Agent AI melayang + dialog tengah "Arahan Agent AI".
 class AiAssistiveButton extends StatefulWidget {
   const AiAssistiveButton({
@@ -150,25 +174,14 @@ class _AiAssistiveButtonState extends State<AiAssistiveButton>
             alignment: Alignment.center,
             children: [
               if (_pulseController != null)
-                AnimatedBuilder(
-                  animation: _pulseController!,
-                  builder: (context, child) {
-                    final t = Curves.easeOut.transform(_pulseController!.value);
-                    final scale = 1.0 + 0.35 * t;
-                    final opacity = (1.0 - t).clamp(0.0, 1.0);
-                    return IgnorePointer(
-                      child: Transform.scale(
-                        scale: scale,
-                        child: Opacity(opacity: opacity, child: child),
+                IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      size: const Size.square(54),
+                      painter: _PulsePainter(
+                        animation: _pulseController!,
+                        color: palette.orbHalo,
                       ),
-                    );
-                  },
-                  child: Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: palette.orbHalo,
                     ),
                   ),
                 ),
