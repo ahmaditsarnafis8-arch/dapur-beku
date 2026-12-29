@@ -32,20 +32,30 @@ class FrostHeader extends StatefulWidget {
 
 class _FrostHeaderState extends State<FrostHeader> {
   Timer? _clockTimer;
-  DateTime _now = DateTime.now();
+  final ValueNotifier<DateTime> _now = ValueNotifier(DateTime.now());
 
   @override
-  void initState() {
-    super.initState();
-    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() => _now = DateTime.now());
-    });
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // `IndexedStack` menyembunyikan tab lain lewat `Visibility`, jadi jam hanya
+    // berdetak di tab yang sedang dibuka.
+    if (Visibility.of(context)) {
+      if (_clockTimer != null) return;
+      _now.value = DateTime.now();
+      _clockTimer = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => _now.value = DateTime.now(),
+      );
+    } else {
+      _clockTimer?.cancel();
+      _clockTimer = null;
+    }
   }
 
   @override
   void dispose() {
     _clockTimer?.cancel();
+    _now.dispose();
     super.dispose();
   }
 
@@ -59,12 +69,6 @@ class _FrostHeaderState extends State<FrostHeader> {
     final unreadCount = notifController?.unreadCount ?? 0;
     final badgeText = notifController?.unreadBadgeLabel ?? '';
     final storeLabel = storeLabelFor(widget.storeName);
-    final dateLabel = formatHeaderDate(_now);
-    final timeLabel = formatRealtimeClock(_now);
-    final headerSemantics = headerSemanticsLabel(
-      storeLabel: storeLabel,
-      dateLabel: '$dateLabel, $timeLabel',
-    );
     final dateStyle = GoogleFonts.outfit(
       fontSize: 13,
       height: 1.2,
@@ -113,9 +117,17 @@ class _FrostHeaderState extends State<FrostHeader> {
                 ),
                 const SizedBox(width: AppSpacing.sm + 4),
                 Expanded(
-                  child: Semantics(
-                    container: true,
-                    label: headerSemantics,
+                  child: ValueListenableBuilder<DateTime>(
+                    valueListenable: _now,
+                    builder: (context, now, child) => Semantics(
+                      container: true,
+                      label: headerSemanticsLabel(
+                        storeLabel: storeLabel,
+                        dateLabel:
+                            '${formatHeaderDate(now)}, ${formatRealtimeClock(now)}',
+                      ),
+                      child: child,
+                    ),
                     child: ExcludeSemantics(
                       child: Text(
                         AppInfo.appName,
@@ -245,24 +257,29 @@ class _FrostHeaderState extends State<FrostHeader> {
                         : const SizedBox.shrink(),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        dateLabel,
-                        style: dateStyle,
-                        maxLines: 1,
-                        softWrap: false,
+                  RepaintBoundary(
+                    child: ValueListenableBuilder<DateTime>(
+                      valueListenable: _now,
+                      builder: (context, now, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            formatHeaderDate(now),
+                            style: dateStyle,
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            formatRealtimeClock(now),
+                            style: clockStyle,
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 1),
-                      Text(
-                        timeLabel,
-                        style: clockStyle,
-                        maxLines: 1,
-                        softWrap: false,
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
