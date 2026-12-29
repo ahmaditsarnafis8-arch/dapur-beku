@@ -203,9 +203,13 @@ class LiquidGlass extends StatelessWidget {
     this.tone = LiquidGlassTone.ice,
     this.fillColors,
     this.borderColor,
+    this.showRim = true,
   });
 
   final Widget child;
+
+  /// Matikan untuk panel selayar penuh yang tidak punya tepi terlihat.
+  final bool showRim;
   final BorderRadiusGeometry borderRadius;
   final double blur;
   final EdgeInsetsGeometry padding;
@@ -242,20 +246,21 @@ class LiquidGlass extends StatelessWidget {
           ),
         ),
         Padding(padding: padding, child: child),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: CustomPaint(
-              painter: _GlassRimPainter(
-                borderRadius: resolved,
-                isDark: isDark,
-                palette: palette,
-                tone: tone,
-                frost: frost,
-                borderColor: borderColor,
+        if (showRim)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _GlassRimPainter(
+                  borderRadius: resolved,
+                  isDark: isDark,
+                  palette: palette,
+                  tone: tone,
+                  frost: frost,
+                  borderColor: borderColor,
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
 

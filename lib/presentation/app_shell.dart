@@ -105,11 +105,13 @@ class _AppShellState extends State<AppShell> {
       showNotificationsSheet(context, widget.controller, _setTab);
 
   Widget _glassTab({required Widget child}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-      // Tanpa blur: latar di balik panel hanya gradient diam yang warnanya
-      // sudah disiapkan oleh `_PanelBackdropClipper` + `GlassBackdrop`.
-      child: LiquidGlass(blur: 0, child: child),
+    // Panel memenuhi layar sampai tepi. Tanpa blur: di baliknya hanya gradient
+    // diam yang saturasinya sudah disiapkan lewat `GlassBackdrop`.
+    return LiquidGlass(
+      borderRadius: BorderRadius.zero,
+      blur: 0,
+      showRim: false,
+      child: child,
     );
   }
 
@@ -199,13 +201,9 @@ class _AppShellState extends State<AppShell> {
             body: Stack(
               fit: StackFit.expand,
               children: [
-                const Positioned.fill(child: GlassBackdrop()),
                 Positioned.fill(
-                  child: ClipRRect(
-                    clipper: const _PanelBackdropClipper(),
-                    child: GlassBackdrop(
-                      saturation: glassSaturation(isDark: isDark),
-                    ),
+                  child: GlassBackdrop(
+                    saturation: glassSaturation(isDark: isDark),
                   ),
                 ),
                 NotificationScope(
@@ -248,21 +246,4 @@ class _AppShellState extends State<AppShell> {
       ),
     );
   }
-}
-
-/// Memotong latar tersaturasi agar tepat berada di balik panel kaca tab.
-class _PanelBackdropClipper extends CustomClipper<RRect> {
-  const _PanelBackdropClipper();
-
-  @override
-  RRect getClip(Size size) => RRect.fromLTRBR(
-    8,
-    8,
-    size.width - 8,
-    size.height,
-    const Radius.circular(30),
-  );
-
-  @override
-  bool shouldReclip(covariant _PanelBackdropClipper oldClipper) => false;
 }

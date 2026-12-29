@@ -95,7 +95,6 @@ class _FrostHeaderState extends State<FrostHeader> {
         frost: 0.45,
         sheenAlpha: 0.18,
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(30),
           bottom: Radius.circular(AppRadius.xl + 4),
         ),
         padding: EdgeInsets.fromLTRB(
