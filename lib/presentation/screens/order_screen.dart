@@ -182,33 +182,42 @@ class _OrderScreenState extends State<OrderScreen> {
                       subtitle:
                           'Pesanan yang masuk dari bot WhatsApp akan tampil otomatis di sini.',
                     ),
-                  )
-                else
-                  for (var i = 0; i < filtered.length; i++) ...[
-                    Builder(
-                      builder: (context) {
-                        final card = _OrderCard(
-                          order: filtered[i],
-                          pendingApproval: widget.controller
-                              .pendingApprovalForOrder(filtered[i].id),
-                          latestApproval: widget.controller
-                              .latestApprovalForOrder(filtered[i].id),
-                          controller: widget.controller,
-                        );
-                        return i < 2
-                            ? StaggerItem(index: 4 + i, child: card)
-                            : card;
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
+                  ),
               ],
             ),
           ),
+          // Kartu jadi anak langsung ListView supaya hanya yang dekat layar
+          // yang dibangun dan digambar.
+          for (var i = 0; i < filtered.length; i++)
+            Padding(
+              key: ValueKey('order_${filtered[i].id}'),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.pageMargin,
+                0,
+                AppSpacing.pageMargin,
+                AppSpacing.md,
+              ),
+              child: _staggerFirstCards(
+                i,
+                _OrderCard(
+                  order: filtered[i],
+                  pendingApproval: widget.controller.pendingApprovalForOrder(
+                    filtered[i].id,
+                  ),
+                  latestApproval: widget.controller.latestApprovalForOrder(
+                    filtered[i].id,
+                  ),
+                  controller: widget.controller,
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
+
+  Widget _staggerFirstCards(int i, Widget card) =>
+      i < 2 ? StaggerItem(index: 4 + i, child: card) : card;
 }
 
 class _OrderCard extends StatelessWidget {
