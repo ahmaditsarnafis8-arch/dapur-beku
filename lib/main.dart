@@ -18,6 +18,7 @@ import 'data/repositories/notification_repository.dart';
 import 'data/services/local_notification_service.dart';
 import 'presentation/app_shell.dart';
 import 'presentation/screens/login_screen.dart';
+import 'presentation/widgets/auto_fit.dart';
 import 'state/app_controller.dart';
 import 'state/notification_controller.dart';
 import 'state/theme_controller.dart';
@@ -137,6 +138,8 @@ class _DapurBekuAppState extends State<DapurBekuApp> {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: widget.themeController.mode,
+          builder: (context, child) =>
+              AutoFit(child: child ?? const SizedBox.shrink()),
           home: StreamBuilder<AuthState>(
             stream: _authRepo.onAuthStateChange,
             builder: (context, snapshot) {
