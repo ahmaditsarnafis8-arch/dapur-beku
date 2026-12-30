@@ -1,0 +1,17 @@
+{
+  "name": "dapur-beku-wa-bot",
+  "version": "1.0.0",
+  "description": "Bot WhatsApp DapurBeku dengan Pairing Code, Gemini API, Supabase Realtime, dan Invoice Struk",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@google/genai": "^0.14.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "@supabase/supabase-js": "^2.49.1",
+    "@whiskeysockets/baileys": "^6.7.16",
+    "dotenv": "^16.4.7",
+    "pino": "^9.6.0"
+  }
+}
