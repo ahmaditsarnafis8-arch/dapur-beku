@@ -10,22 +10,25 @@ final _rupiah = NumberFormat.currency(
 
 String formatRupiah(num value) => _rupiah.format(value);
 
+/// Formatters selalu menampilkan waktu lokal perangkat (WIB di Indonesia).
+/// Timestamp dari Supabase (`created_at`) berformat UTC, jadi harus dikonversi
+/// ke lokal sebelum ditampilkan agar tidak tampil selisih +7 jam.
 String formatLongDate(DateTime date) =>
-    DateFormat('EEEE, d MMMM', 'id_ID').format(date);
+    DateFormat('EEEE, d MMMM', 'id_ID').format(date.toLocal());
 
 String formatHeaderDate(DateTime date) =>
-    DateFormat('d MMM yyyy', 'id_ID').format(date);
+    DateFormat('d MMM yyyy', 'id_ID').format(date.toLocal());
 
 String formatRealtimeClock(DateTime date) =>
-    DateFormat('HH:mm:ss').format(date);
+    DateFormat('HH:mm:ss').format(date.toLocal());
 
 String formatShortDate(DateTime date) =>
-    DateFormat('EEE, d MMM', 'id_ID').format(date);
+    DateFormat('EEE, d MMM', 'id_ID').format(date.toLocal());
 
-String formatTime(DateTime date) => DateFormat('HH:mm').format(date);
+String formatTime(DateTime date) => DateFormat('HH:mm').format(date.toLocal());
 
 String formatMonthYear(DateTime date) =>
-    DateFormat('MMMM yyyy', 'id_ID').format(date);
+    DateFormat('MMMM yyyy', 'id_ID').format(date.toLocal());
 
 bool isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
